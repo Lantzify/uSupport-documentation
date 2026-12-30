@@ -6,7 +6,7 @@ Signed off: 2026-12-30
 
 You merge twice along the way: after T2, because GitHub only starts a workflow by hand once its file is on `main`, and after T8, because T9 runs on the live docs. T10, T11 and T13 are commits in the package repos.
 
-- [ ] **T1: The reference pages show the same code as today, each listing from its own file**\
+- [x] **T1: The reference pages show the same code as today, each listing from its own file**\
   Proves: none.\
   Builds: one file per type in `_includes/usupport/`, with the code that's in `docs/references/services.md` and `tables.md` today. Both pages include them instead.\
   Try it: `bundle exec jekyll build` before and after. Both built reference pages are identical.\

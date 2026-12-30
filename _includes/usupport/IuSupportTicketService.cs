@@ -1,0 +1,8 @@
+IEnumerable<uSupportTicket> GetAll();
+uSupportPage<uSupportTicket> GetPagedResolvedTickets(long page, string? searchTerm = null, uSupportSort? sort = null);
+uSupportPage<uSupportTicket> GetPagedActiveTickets(long page, string? searchTerm = null, uSupportSort? sort = null);
+bool AnyResolvedTickets();
+uSupportTicket Get(Guid id);
+uSupportTicket Create(uSupportTicketSchema ticket);
+uSupportTicket Update(uSupportTicketSchema ticketDto);
+void Delete(Guid id);

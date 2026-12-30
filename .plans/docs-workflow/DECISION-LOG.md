@@ -111,3 +111,17 @@
 - **Why:** The README and the Marketplace listing can't point to the new pictures until those are on the docs repo's `main`, which is after T9.
 - **Dropped:** Removing them first, as `ARCHITECTURE.md` lists them under *First, remove*. The README would have broken pictures until T9.
 - **Evidence:** `PLAN.md`, T11
+
+## 2026-12-30: Listing files are named after their type and hold only code
+
+- **Decided by:** agent
+- **Why:** The name matches the page heading, so the script can go from a type to its file. The heading, text and code fence stay in the page.
+- **Dropped:** Keeping the code fence in the listing file, which the script would then have to write too.
+- **Evidence:** `_includes/usupport/`, `docs/references/services.md:10`
+
+## 2026-12-30: The include tags end with `-%}`
+
+- **Decided by:** agent
+- **Why:** It lets a listing file end with a normal newline without adding an empty line to the code block. So every file the script writes has to end with a newline, or the closing fence is joined to the last line of code.
+- **Dropped:** Plain `%}` with no newline at the end of each file.
+- **Evidence:** the built site is identical before and after T1. The missing newline case wasn't built.
