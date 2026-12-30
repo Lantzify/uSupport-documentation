@@ -1,0 +1,113 @@
+# Decision log
+
+## 2026-12-30: Doc updates are drafted right after a release
+
+- **Decided by:** user
+- **Why:** No reason given.
+- **Dropped:** Drafting before the release, which adds a review step before publishing. Drafting with each code change, which means more reviews and text that waits for the version to ship.
+- **Evidence:** `BRIEF.md`, Done when. The known risk is a gap after each release: 17.0.1 and 17.1.0 never reached `docs/changelog.md`.
+
+## 2026-12-30: Release notes are written once
+
+- **Decided by:** user
+- **Why:** The docs changelog repeats the GitHub release notes, and the two have drifted apart.
+- **Dropped:** Linking to GitHub releases only, which sends readers away and breaks links to changelog entries. Keeping two texts, which is double work every release.
+- **Evidence:** The 17.0.0 release on Lantzify/uSupport warns that old email templates stop emails silently. `docs/changelog.md` doesn't.
+
+## 2026-12-30: GitHub releases are the source for the changelog
+
+- **Decided by:** agent
+- **Why:** The notes are already written there for every release, and publishing one starts the NuGet workflow.
+- **Dropped:** Writing them in the docs repo and copying them to GitHub. It was behind by two releases.
+- **Evidence:** `.github/workflows/main.yml` in Lantzify/uSupport, releases 17.0.1 and 17.1.0
+
+## 2026-12-30: The 2.x docs are a frozen copy
+
+- **Decided by:** user
+- **Why:** Umbraco 13 users get docs that match their version, as a one-time job.
+- **Dropped:** Keeping 2.x docs updated, only worth it if new 2.x versions are still released. Leaving 2.x out, which leaves those users with v17 pages.
+- **Evidence:** commit 4310a10, the last docs commit before v17
+
+## 2026-12-30: Publishing a release starts the draft
+
+- **Decided by:** user
+- **Why:** Docs and links stay where they are, and it can't stop without anyone noticing.
+- **Dropped:** A daily check in the docs repo: GitHub turns it off after 60 days without activity, and 7 months passed between 2.4.1 and 17.0.0. Moving the docs into uSupport: uSync and Automate would still need a key, and every link would need redirecting.
+- **Evidence:** GitHub docs, "Events that trigger workflows", schedule
+
+## 2026-12-30: A draft comes even when a part of it fails
+
+- **Decided by:** user
+- **Why:** One broken part shouldn't leave the docs behind again.
+- **Dropped:** No draft at all, with only GitHub's failure email.
+- **Evidence:** none
+
+## 2026-12-30: Claude runs as the command line tool, not the GitHub action
+
+- **Decided by:** agent
+- **Why:** It can be limited to reading and editing files in one folder, and a later step opens the pull request.
+- **Dropped:** `claude-code-action`, which uSupport uses for reviews. Its docs don't say it can edit without committing.
+- **Evidence:** Claude Code 2.1.358 with `--tools "Read,Edit,Glob,Grep" --permission-mode acceptEdits`. A commit, a web page, and reading and writing outside the folder were all refused.
+
+## 2026-12-30: Pictures are compared with no tolerance
+
+- **Decided by:** agent
+- **Why:** With ticket numbers and dates fixed, clean reruns are identical, so any difference is a real one.
+- **Dropped:** A 1% tolerance. It hid a changed column name on the ticket statuses screen.
+- **Evidence:** `evidence/screenshot-test/`, run on Windows against uSupport 17.1.0
+
+## 2026-12-30: Code listings are trimmed
+
+- **Decided by:** user
+- **Why:** No reason given.
+- **Dropped:** Whole C# files, which need no parser but add `using` lines and a namespace to every listing.
+- **Evidence:** `SPEC.md`, R5
+
+## 2026-12-30: README and Marketplace pictures come from the docs repo
+
+- **Decided by:** user
+- **Why:** One set of pictures to keep current.
+- **Dropped:** Copies in uSupport, which need a second pull request per release and a key that can write there.
+- **Evidence:** `umbraco-marketplace.json` and `README.md` in Lantzify/uSupport show the same eight pictures
+
+## 2026-12-30: The picture scripts live in the docs repo
+
+- **Decided by:** user
+- **Why:** They work for 17.1.0 right away, and uSupport's pull requests don't get slower.
+- **Dropped:** Keeping them with uSupport's browser tests. A broken picture would be caught before the release, but new pictures would wait for the next one.
+- **Evidence:** `evidence/screenshot-test/` ran beside uSupport's tests at tag 17.1.0
+
+## 2026-12-30: T1 and T2 are merged to main before the rest
+
+- **Decided by:** user
+- **Why:** GitHub only starts a workflow by hand once its file is on `main`, so nothing after T2 can be tried before that.
+- **Dropped:** Merging an empty starter file first, which leaves one much bigger review at the end.
+- **Evidence:** GitHub docs, "Events that trigger workflows", workflow_dispatch
+
+## 2026-12-30: The release start is tested with a real release
+
+- **Decided by:** user
+- **Why:** The release workflow also publishes to NuGet. T10 stays unticked until the next uSupport release.
+- **Dropped:** A test prerelease. It stays on NuGet for good, and can only be hidden.
+- **Evidence:** `PLAN.md`, T10
+
+## 2026-12-30: uSync and Automate are built right after the 17.1.0 catch-up
+
+- **Decided by:** user
+- **Why:** Two real drafts have worked by then, and the next uSupport release can be months away. So T13 doesn't wait for T10 to be ticked.
+- **Dropped:** Waiting for a real uSupport release. It proves the start before it's copied, but leaves uSync and Automate without drafts until then.
+- **Evidence:** 7 months passed between 2.4.1 and 17.0.0
+
+## 2026-12-30: The 2.x pages come before the new pictures
+
+- **Decided by:** agent
+- **Why:** The 2.x pages need the old pictures, and T7 deletes them. The new ticket history picture even has the same file name as the old one.
+- **Dropped:** Building the 2.x pages last, since nothing else needs them.
+- **Evidence:** `assets/ticket-history.png`, `PLAN.md`, T6 and T7
+
+## 2026-12-30: uSupport's old screenshots are removed near the end
+
+- **Decided by:** agent
+- **Why:** The README and the Marketplace listing can't point to the new pictures until those are on the docs repo's `main`, which is after T9.
+- **Dropped:** Removing them first, as `ARCHITECTURE.md` lists them under *First, remove*. The README would have broken pictures until T9.
+- **Evidence:** `PLAN.md`, T11
