@@ -42,3 +42,7 @@ kramdown:
       line_numbers: false
 
 permalink: /uSupport-documentation/
+
+# The picture tests are for the draft workflow, not the site
+exclude:
+  - screenshots/

@@ -125,3 +125,46 @@
 - **Why:** It lets a listing file end with a normal newline without adding an empty line to the code block. So every file the script writes has to end with a newline, or the closing fence is joined to the last line of code.
 - **Dropped:** Plain `%}` with no newline at the end of each file.
 - **Evidence:** the built site is identical before and after T1. The missing newline case wasn't built.
+
+## 2026-12-30: Playwright's colour threshold stays at its default
+
+- **Decided by:** agent
+- **Why:** No pixel may differ, but a very slight colour difference doesn't count as one. The Umbraco logo differs slightly in 18 pixels between runs, and the threshold is what keeps the picture from being replaced.
+- **Dropped:** A threshold of 0, which would replace pictures on every run.
+- **Evidence:** T2's first review, uSupport 17.1.0 on Windows
+- **Replaces:** 2026-12-30: Pictures are compared with no tolerance
+
+## 2026-12-30: The picture job has no access to GitHub's cache
+
+- **Decided by:** agent
+- **Why:** It runs code from the release and its packages. Files it put in the cache could reach the jobs that publish the live site, without a merge.
+- **Dropped:** Relying on read-only permissions, which don't limit the cache.
+- **Evidence:** `.github/workflows/draft-docs.yml:24`, GitHub docs, "Workflow syntax", `jobs.<job_id>.cache-mode`. actionlint 1.7.12 doesn't know the key and reports it as an error.
+
+## 2026-12-30: The seed step saves the login when it's done
+
+- **Decided by:** agent
+- **Why:** Adding the sample tickets renews the login. With the old one, Umbraco revokes it, and the site sometimes hangs. T7's tests load the same login, so each has to save it too.
+- **Dropped:** A retry on the picture tests, which hides the cause.
+- **Evidence:** `screenshots/seed.setup.ts:33`. With a slowed seed step, the site's log says "revoked" without the save and not with it.
+
+## 2026-12-30: A release tag is three numbers, with an optional prerelease part
+
+- **Decided by:** agent
+- **Why:** That's how the packages are tagged. Anything else is refused before it's used, so a typed tag can't run commands.
+- **Dropped:** Accepting any tag that exists, or a leading `v`.
+- **Evidence:** `.github/workflows/draft-docs.yml`, "Check the tag"
+
+## 2026-12-30: A run that changes nothing opens no draft
+
+- **Decided by:** agent
+- **Why:** There's nothing to review. The run ends green and says so.
+- **Dropped:** Failing the run, or opening an empty pull request.
+- **Evidence:** `.github/workflows/draft-docs.yml`, "Open the draft"
+
+## 2026-12-30: The draft is a normal pull request, not one in GitHub's Draft state
+
+- **Decided by:** agent
+- **Why:** It can be merged right away, as the draft's own text says.
+- **Dropped:** GitHub's Draft state, which adds a *Ready for review* click before every merge.
+- **Evidence:** `.github/workflows/draft-docs.yml:124`, `SPEC.md`, The draft pull request
