@@ -9,6 +9,7 @@ Edit the pages that the release makes wrong or incomplete for someone who uses o
 - Write only what the code changes show. If the release notes say something that the code doesn't show, leave it out of the page and ask about it in `pleaseCheck`.
 - Match the pages: short plain sentences, the same headings and lists as the text around your change, no hype. Change as little as the release needs, and don't tidy up anything else.
 - Don't edit `docs/changelog.md`, or the code listings that pages include from `_includes/`. A script writes both.
+- Don't edit the pages in `docs/2.x/`. They're frozen.
 - Don't write that something is new in a release. The pages describe how the package works now, and the changelog says what's new.
 
 ## What to answer

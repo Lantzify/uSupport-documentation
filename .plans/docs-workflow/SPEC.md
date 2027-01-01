@@ -64,7 +64,7 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 - **R10** Claude can read and edit files in the docs, and nothing else. It never holds a key that can change a repo.
 - **R11** If a draft for the same release already exists, a new run stops and leaves it alone. To get a new one, close the draft and delete its branch first.
 - **R12** A failure in drafting never stops or undoes the NuGet release.
-- **R13** The 2.x pages are the docs from 2.4.1, with old pictures and one correction: settings are edited in the backoffice, and `appsettings.json` is only read once, when upgrading to 2.4.0.
+- **R13** The 2.x pages are the docs from 2.4.1, with old pictures and two corrections: settings are edited in the backoffice, and `appsettings.json` is only read once, the first time 2.4.0 or later starts. The email templates are in `/Views/Partials/uSupport/Emails/`.
 - **R14** The GitHub README and the Marketplace listing show the pictures in the docs repo, so they change when a draft is merged.
 - **R15** Every docs link that works today still works.
 

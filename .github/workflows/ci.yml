@@ -26,3 +26,5 @@ jobs:
         run: node --test scripts/release-content.test.mjs
       - name: Build with Jekyll
         run: bundle exec jekyll build
+      - name: Check the built site
+        run: node --test scripts/site.test.mjs

@@ -174,8 +174,8 @@ function outdent(line, by) {
 
 // Asked when the draft is written, so a type that Claude has just added to a page isn't named
 function unshown(types) {
-  // The changelog names what is new without showing it
-  const pages = ['index.md', ...filesIn('docs', '.md').filter(file => file !== 'changelog.md').map(file => `docs/${file}`)];
+  // The changelog names what is new without showing it, and the 2.x pages are about the old version
+  const pages = ['index.md', ...filesIn('docs', '.md').filter(file => file !== 'changelog.md' && !file.startsWith('2.x/')).map(file => `docs/${file}`)];
   const shown = pages.map(file => readFileSync(file, 'utf8')).join('\n');
 
   return types.filter(name => !new RegExp(`\\b${name}\\b`).test(shown));

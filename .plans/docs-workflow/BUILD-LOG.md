@@ -82,3 +82,13 @@ What each task built and how its review went, newest last. A task's commit has i
   - `scripts/release-content.mjs:223`: the test already fails without what this comment protects. Remove it.
   - `scripts/release-content.test.mjs:681` and `:599`: both comments repeat ones in the script. Remove them.
   - `scripts/release-content.mjs:109`: no test fails if the cleaning is taken out of the "has a listing but wasn't found" line.
+
+## T6: Umbraco 13 users can open the 2.x pages, and today's page addresses are guarded
+
+- **Built:** nine pages in `docs/2.x/` from commit `4310a10`, with a page for their sidebar group and the old pictures in `assets/2.x/`. A link on the Overview page. `scripts/site.test.mjs` checks the built site in `ci.yml`, with today's addresses in `scripts/live-addresses.txt`. The 2.x pages don't count as showing a type, and Claude can't edit them.
+- **Tests:** 11: ten on the built site, for all nine criteria and R13, and one in the script's tests for S2 AC5. S2 AC13's test now covers `docs/2.x/` too.
+- **Review:** PASS in round 1, and again after the two corrections you chose. The search, the links and the pictures were also checked in a browser.
+- **Changed from the plan:** two corrections in the old text instead of one. R13 and S6 AC7 have the new wording.
+- **Shortcuts kept:** none
+- **Edge cases left:** none
+- **Nits:** none

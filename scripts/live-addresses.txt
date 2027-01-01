@@ -1,0 +1,56 @@
+# The page addresses that work on the live site, checked against the built site by scripts/site.test.mjs.
+# Add a line in the same change as a new page, and for a heading that a page or another site links to.
+# Removing a line breaks links people already have.
+/
+/docs/changelog/
+/docs/changelog/#1700
+/docs/extending/
+/docs/features/comment/
+/docs/features/features/
+/docs/features/settings/
+/docs/features/settings/#ticketupdateemail
+/docs/features/ticket/
+/docs/features/ticketStatus/
+/docs/features/ticketType/
+/docs/overview/
+/docs/references/references/
+/docs/references/services/
+/docs/references/services/#iusupportsettingsservice
+/docs/references/services/#iusupportticketcommentservice
+/docs/references/services/#iusupporttickethistoryservice
+/docs/references/services/#iusupportticketservice
+/docs/references/services/#iusupportticketstatusservice
+/docs/references/services/#iusupporttickettypeservice
+/docs/references/tables/
+/docs/references/tables/#usupportticket
+/docs/references/tables/#usupportticketcomment
+/docs/references/tables/#usupporttickethistory
+/docs/references/tables/#usupportticketstatus
+/docs/references/tables/#usupporttickettype
+/docs/references/tables/#usupporttypebase
+/docs/usupportautomate/
+/docs/usupportusync/
+
+# The 2.x pages
+/docs/2.x/2.x/
+/docs/2.x/comment/
+/docs/2.x/extending/
+/docs/2.x/overview/
+/docs/2.x/services/
+/docs/2.x/services/#iusupportsettingsservice
+/docs/2.x/services/#iusupportticketcommentservice
+/docs/2.x/services/#iusupporttickethistoryservice
+/docs/2.x/services/#iusupportticketservice
+/docs/2.x/services/#iusupportticketstatusservice
+/docs/2.x/services/#iusupporttickettypeservice
+/docs/2.x/settings/
+/docs/2.x/settings/#ticketupdateemail
+/docs/2.x/tables/
+/docs/2.x/tables/#usupportticket
+/docs/2.x/tables/#usupportticketcomment
+/docs/2.x/tables/#usupporttickethistory
+/docs/2.x/tables/#usupportticketstatus
+/docs/2.x/tables/#usupporttickettype
+/docs/2.x/ticket/
+/docs/2.x/ticketStatus/
+/docs/2.x/ticketType/

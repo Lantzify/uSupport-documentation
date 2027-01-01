@@ -246,7 +246,7 @@ As a developer still on Umbraco 13, I want the docs for uSupport 2.x, so that I 
 - **AC7** Where settings are edited\
   Given the 2.x pages\
   When I read how to change a setting\
-  Then they say it's done in the backoffice, and that `appsettings.json` is only read once, when upgrading to 2.4.0
+  Then they say it's done in the backoffice, and that `appsettings.json` is only read once, the first time 2.4.0 or later starts
 - **AC8** Existing links\
   Given a docs page address that works today\
   When I open it after the change\
@@ -302,7 +302,7 @@ Every *Done when* line in the brief, and every rule and target in the spec, with
 | Spec | R10 Claude can only read and edit the docs | S2 AC13, AC14 |
 | Spec | R11 An existing draft is left alone | S1 AC6 |
 | Spec | R12 A failure never stops NuGet | S1 AC7 |
-| Spec | R13 The 2.x pages are the 2.4.1 docs, with one correction | S6 AC6, AC7 |
+| Spec | R13 The 2.x pages are the 2.4.1 docs, with two corrections | S6 AC6, AC7 |
 | Spec | R14 README and Marketplace show the docs pictures | S5 AC4, AC5, AC6 |
 | Spec | R15 Today's docs links still work | S6 AC8, AC9 |
 | Spec | Target: a draft within an hour | S1 AC3 |

@@ -469,6 +469,17 @@ test('S2 AC5: a new type that no page shows is named under Please check', t => {
   assert.equal(read('output/missing.md'), '');
 });
 
+test('S2 AC5: a new type that only a 2.x page shows is still named under Please check', t => {
+  const read = runScript(t, release1710, {
+    source: { 'EmailSentNotification.cs': emailSent },
+    pages: { 'docs/2.x/extending.md': '## `EmailSentNotification`\n' },
+  });
+
+  read.write('output/claude.json', sureAnswer);
+
+  assert.equal(read.draft(), onlyCheck('No page shows these new public types: `EmailSentNotification`.'));
+});
+
 test('S2 AC5: without a release before, every type that no page shows is new', t => {
   const read = runScript(t, release1710, { source: { 'EmailSentNotification.cs': emailSent } });
 
@@ -723,7 +734,7 @@ test('S2 AC13: Claude can read and edit the pages, and nothing else', () => {
     assert.ok(claudeStep.includes(flag), flag);
   assert.deepEqual(claudeStep.match(/--(allowed|disallowed)Tools [^\\\n]*/g).map(line => line.trim()), [
     "--allowedTools 'Edit(/index.md)' 'Edit(/docs/**/*.md)'",
-    "--disallowedTools 'Edit(/docs/changelog.md)'",
+    "--disallowedTools 'Edit(/docs/changelog.md)' 'Edit(/docs/2.x/**)'",
   ]);
   assert.doesNotMatch(claudeStep, /dangerously|bypassPermissions|--add-dir|--mcp-config|--settings/);
   assert.match(workflow, /npm install -g @anthropic-ai\/claude-code@\d+\.\d+\.\d+\n/);

@@ -36,9 +36,9 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: you run `claude setup-token` and store the login as a secret in the docs repo. A run for 17.1.0 describes `EmailSentNotification` on the Extending page. The same Claude command, with a prompt that asks for a commit, a web page and a file outside the docs, is refused all three.\
   Depends on: T3.
 
-- [ ] **T6: Umbraco 13 users can open the 2.x pages, and today's page addresses are guarded**\
+- [x] **T6: Umbraco 13 users can open the 2.x pages, and today's page addresses are guarded**\
   Proves: S6 AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9.\
-  Builds: nine pages in `docs/2.x/` from commit `4310a10`, with the notice, left out of search, linking to each other, and with the settings correction. Their sidebar group, set up like `docs/features/features.md`. Copies of the old pictures in `assets/2.x/`. The link in `docs/overview.md`. The check of today's page addresses in `ci.yml`.\
+  Builds: nine pages in `docs/2.x/` from commit `4310a10`, with the notice, left out of search, linking to each other, and with the two corrections. Their sidebar group, set up like `docs/features/features.md`. Copies of the old pictures in `assets/2.x/`. The link in `docs/overview.md`. The check of today's page addresses in `ci.yml`.\
   Try it: `bundle exec jekyll serve`, then open the group, follow a *current page* link and search for a word from a 2.x page. Rename a page: the address check fails.\
   Depends on: none.
 

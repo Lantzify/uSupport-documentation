@@ -344,3 +344,45 @@
 - **Why:** The draft only says that it couldn't.
 - **Dropped:** Ignoring the error. The log leaves out the error's own text, because it quotes the answer and GitHub reads some log lines as commands.
 - **Evidence:** `scripts/release-content.mjs:224`, test "S2 AC3: an answer in another form is shown as text, and the rest of the draft stays"
+
+## 2027-01-01: The 2.x pages also get the right email template folder
+
+- **Decided by:** user
+- **Why:** The old docs give `/App_Plugins/uSupport/templates/`, which was right up to 2.3.0. Someone on 2.4.x who follows them gets no emails. `SPEC.md` R13 now has two corrections.
+- **Dropped:** An exact copy of the old docs, wrong folder included.
+- **Evidence:** `docs/2.x/settings.md:63`, `docs/2.x/settings.md:71`, `docs/2.x/extending.md:72`, `Migrations/Schemas/uSupportSettingsSchema.cs` in uSupport 2.4.1
+
+## 2027-01-01: appsettings.json is read "the first time 2.4.0 or later starts"
+
+- **Decided by:** user
+- **Why:** A new install reads the file once too, not only an upgrade. `SPEC.md` R13 and `STORIES.md` S6 AC7 have the same words.
+- **Dropped:** "When upgrading to 2.4.0", which leaves out new installs.
+- **Evidence:** `Migrations/Updates/2.4.0/uSupportSettingsTable.cs:23` in uSupport 2.4.1
+
+## 2027-01-01: The JSON example is gone from the 2.x Overview page
+
+- **Decided by:** agent
+- **Why:** It told readers to configure uSupport in `appsettings.json`, which does nothing after the first start. It had the old template folder too.
+- **Dropped:** Keeping it with a note.
+- **Evidence:** `docs/2.x/overview.md:33`, commit 4310a10
+
+## 2027-01-01: The 2.x group has its own short page
+
+- **Decided by:** agent
+- **Why:** The sidebar needs a page for the group to open, and the link on the Overview page needs somewhere to go. The nine old pages are under it.
+- **Dropped:** Making the old Overview page the group page, which leaves only eight pages in the list.
+- **Evidence:** `docs/2.x/2.x.md`, set up like `docs/features/features.md`
+
+## 2027-01-01: The list of guarded page addresses is kept by hand
+
+- **Decided by:** agent
+- **Why:** An address only belongs there once it's live, and a list made from the site itself would lose the same page the check should miss.
+- **Dropped:** Making the list from each build. Nothing reminds you to add a new page, so one that isn't in the list isn't guarded.
+- **Evidence:** `scripts/live-addresses.txt`, `scripts/site.test.mjs`
+
+## 2027-01-01: "Current package targets net8.0" stays on the 2.x Overview page
+
+- **Decided by:** agent
+- **Why:** It's true for 2.4.1, and the next sentence says Umbraco 13. The pages are a frozen copy.
+- **Dropped:** Rewording it, since "current" means v17 in the notice above it.
+- **Evidence:** `SPEC.md` R13, T6's first review
