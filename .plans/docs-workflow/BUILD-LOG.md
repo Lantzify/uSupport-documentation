@@ -14,10 +14,10 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ## T2: A run started by hand for 17.1.0 opens a draft with a new dashboard picture
 
-**Not ticked yet:** S1 AC2 is only proven by a run on GitHub, after this is merged to `main`. Then: the first run opens the draft, and a second one, after merging it into `feature/docs-workflow`, changes no picture.
+**Ticked 2027-01-01:** S1 AC2 is proven by two runs on GitHub for 17.1.0, after the merge to `main` (#2). The first opened the draft (#3). The second was started from the draft's own branch, so nothing had to be merged, and changed no picture. #3 was closed without merging, so `assets/dashboard.png` isn't in the repo yet.
 
 - **Built:** `draft-docs.yml` with a picture job and a job that opens the pull request, and the dashboard picture test in `screenshots/`.
-- **Tests:** no automated test for S1 AC2. Checked on Windows against uSupport 17.1.0: the picture is taken, reruns on a fresh database don't change it, and a changed one is replaced. The tag check takes good tags and refuses bad ones. The step that opens the draft has only been read, not run.
+- **Tests:** no automated test for S1 AC2. Checked on Windows against uSupport 17.1.0: the picture is taken, reruns on a fresh database don't change it, and a changed one is replaced. The tag check takes good tags and refuses bad ones.
 - **Review:** PASS in round 2. Round 1: the picture job could write to the cache the publishing jobs use, and the picture test started with a revoked login.
 - **Shortcuts kept:** up to three tries on the demo site's login, as `ARCHITECTURE.md` chose. The first try hung in 3 of 4 fresh starts in the last review.
 - **Edge cases left:** a run started from a tag instead of a branch pushes the draft branch but can't open the pull request. If opening it fails, the branch has to be deleted before the next run.

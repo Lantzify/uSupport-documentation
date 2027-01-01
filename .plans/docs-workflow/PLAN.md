@@ -12,7 +12,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: `bundle exec jekyll build` before and after. Both built reference pages are identical.\
   Depends on: none.
 
-- [ ] **T2: A run started by hand for 17.1.0 opens a draft with a new dashboard picture**\
+- [x] **T2: A run started by hand for 17.1.0 opens a draft with a new dashboard picture**\
   Proves: S1 AC2.\
   Builds: `.github/workflows/draft-docs.yml` with the package and tag as inputs: the picture job without keys (demo site at the tag, up to three tries), the site build, and the step that opens the pull request from `draft/<package>-<tag>` into the branch the run was started on. `screenshots/` with the Playwright config, the sample tickets and the dashboard test, from `evidence/screenshot-test/`. `_config.yml` leaves `screenshots/` out of the site.\
   Try it: you allow GitHub Actions to create pull requests in the repo's settings, and merge T1 and T2 to `main`. *Run workflow* for uSupport 17.1.0 opens the draft. Merge it into the feature branch and run again: the dashboard picture doesn't change. If it does, stop: the design counts on it.\
