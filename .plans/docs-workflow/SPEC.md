@@ -60,7 +60,7 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 - **R6** A public type that is new in the release and that no page shows is named under *Please check*.
 - **R7** A picture is replaced only when the screen looks different.
 - **R8** When a part fails, the draft still comes with the rest and says what's missing.
-- **R9** If the site can't be built with the changes, the draft says so under *Missing*.
+- **R9** If the site can't be built with the changes, or the built site fails its checks, such as a page address of today that no longer opens, the draft says so under *Missing*.
 - **R10** Claude can read and edit files in the docs, and nothing else. It never holds a key that can change a repo.
 - **R11** If a draft for the same release already exists, a new run stops and leaves it alone. To get a new one, close the draft and delete its branch first.
 - **R12** A failure in drafting never stops or undoes the NuGet release.
@@ -75,4 +75,4 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 ## Tested through
 - **The whole flow:** a run by hand for 17.0.1 and then 17.1.0. This also catches the docs up.
 - **R3 to R6:** unit tests of the script, with real release notes as input: 17.1.0 (headings), 17.0.1 (made by GitHub), uSync 17.0.0 (empty).
-- **R15:** the site build, plus a check of today's page addresses against the built site.
+- **R15:** the site build, plus a check of today's page addresses against the built site, in CI and in the run that makes a draft.

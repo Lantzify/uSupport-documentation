@@ -23,7 +23,7 @@ Default value: **true**
 ```
 
 ## SendEmailOnTicketComment
-Controls whether an email should be sent when a new ticket comment is created.
+Controls whether an email should be sent when a comment is added in the backoffice.
 <br />
 Default value: **true**
 
@@ -32,7 +32,7 @@ Default value: **true**
 ```
 
 ## TicketUpdateEmail
-It's called **Support email** in the backoffice. New tickets are sent to this address, and so are comments written by the ticket's author. You can provide a comma-separated list.
+It's called **Support email** in the backoffice. New tickets are sent to this address, and so are comments the ticket's author adds in the backoffice. You can provide a comma-separated list.
 <br />
 Default value: **None**
 ```
@@ -76,7 +76,7 @@ Default value: **/Views/Partials/uSupport/Emails/UpdateTicketEmail.cshtml**
 The package uses these settings in three different flows:
 
 * **Create ticket**: if `SendEmailOnTicketCreated` is `true`, an email is sent to `TicketUpdateEmail`
-* **Add comment**: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
+* **Add comment** in the backoffice: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
 * **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author
 
 ## References

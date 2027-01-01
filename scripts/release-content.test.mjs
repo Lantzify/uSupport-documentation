@@ -737,7 +737,7 @@ test('S2 AC13: Claude can read and edit the pages, and nothing else', () => {
     "--disallowedTools 'Edit(/docs/changelog.md)' 'Edit(/docs/2.x/**)'",
   ]);
   assert.doesNotMatch(claudeStep, /dangerously|bypassPermissions|--add-dir|--mcp-config|--settings/);
-  assert.match(workflow, /npm install -g @anthropic-ai\/claude-code@\d+\.\d+\.\d+\n/);
+  assert.match(workflow, /npm install -g --allow-scripts=@anthropic-ai\/claude-code @anthropic-ai\/claude-code@\d+\.\d+\.\d+\n/);
 });
 
 test('S2 AC14: the Claude login is the only secret in Claude\'s step, and no key is left on disk', () => {

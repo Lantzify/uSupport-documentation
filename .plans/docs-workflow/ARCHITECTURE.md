@@ -13,7 +13,7 @@ Publishing a release in a package repo starts one workflow in the docs repo. It 
 - **Listings are trimmed to the members**, not whole files. It costs a small parser, but they read like today. A type that builds on `uSupportTypeBase` links to it instead of repeating its fields.
 - **Claude runs as the plain command line tool**, not the GitHub action used in uSupport. The action's docs don't say it can edit without committing, and the tool can be limited to reading and editing.
 - **A later step opens the pull request**, not Claude. Claude's step has no GitHub key.
-- **The workflow builds the site itself**, not CI. GitHub holds back CI on pull requests a workflow opens until someone approves the run.
+- **The workflow builds and checks the site itself**, not CI. GitHub holds back CI on pull requests a workflow opens until someone approves the run.
 - **The picture scripts live in the docs repo**, not with uSupport's browser tests. They work for 17.1.0 right away, and uSupport's pull requests don't get slower. A changed screen that breaks a picture shows up in the draft.
 - **Pictures are compared pixel by pixel and replaced only when different**, not retaken every time. You only look through real changes.
 - **Random ticket numbers and dates are swapped for fixed ones** before the picture is taken, not covered with boxes. Boxes look bad in docs.
@@ -64,7 +64,7 @@ Not touched: the packages' own code, their NuGet readme (it has no pictures) and
 3. **Pictures, uSupport only.** A separate job builds the demo site at the tag, copies `screenshots/` in beside uSupport's browser tests to reuse their helpers, and compares with `assets/`. It has no keys.
 4. **Copy.** The script adds the changelog entry and rewrites the code listings.
 5. **Edit.** Claude gets the release notes and the code changes since the release before, and edits the affected pages. What it answers becomes *What changed* and *Please check*.
-6. **Build** the site.
+6. **Build** the site and check it, with today's page addresses.
 7. **Open the pull request**, with a *Missing* line for each part that failed.
 
 ## Keys

@@ -45,7 +45,7 @@ jobs:
           path: package
           persist-credentials: false
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Setup Node.js
@@ -146,7 +146,7 @@ jobs:
           if [[ -n $BEFORE ]]; then mv package-before "$RUNNER_TEMP/package-before"; fi
           node scripts/release-content.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP" "$RUNNER_TEMP/package/src/$PACKAGE" ${BEFORE:+"$RUNNER_TEMP/package-before/src/$PACKAGE"}
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.358
+        run: npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.358
       # git compares a link in the release as a link, so it can't pull another file into the prompt
       - name: Put together what Claude gets
         env:

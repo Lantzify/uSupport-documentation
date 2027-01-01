@@ -442,3 +442,24 @@
 - **Why:** The new Settings picture says the address gets "new tickets and comments from authors". The Settings and Comments pages said it gets every comment, which is wrong in 17.1.0 and was in 17.0.1.
 - **Dropped:** Leaving the Comments page, which has no picture. It would contradict the Settings page.
 - **Evidence:** `docs/features/settings.md:35`, `docs/features/comment.md:19`. uSupport 17.1.0, `uSupportTicketCommentController.cs:84`
+
+## 2027-01-02: The run that makes a draft checks the built site too
+
+- **Decided by:** user
+- **Why:** GitHub holds back CI on a draft until someone clicks *Approve workflows to run*. Without that click, a page address that disappeared could go live. T8 adds the check, and R9 covers it.
+- **Dropped:** Relying on the click. A GitHub App or personal token, which starts CI by itself but puts another key in the workflow.
+- **Evidence:** run 53215180688 on pull request #4, `action_required` with no jobs
+
+## 2027-01-02: The workflow that puts the site live gets new action versions too
+
+- **Decided by:** agent
+- **Why:** The user approved the update in `draft-docs.yml`. The three actions in `pages.yml` have the same problem: they run on Node 20, which GitHub has deprecated.
+- **Dropped:** Leaving them, since they can't be tried before a merge to `main`.
+- **Evidence:** `pages.yml`. `joshbeckman/notes`, run 53173547122, deploys with the same versions
+
+## 2027-01-02: The history list on the Extending page leaves out EmailSentNotification
+
+- **Decided by:** agent
+- **Why:** It's new in 17.1.0, and the page should be right for 17.0.1 until the 17.1.0 draft adds it. That draft is also the real test of T5.
+- **Dropped:** Adding it by hand now.
+- **Evidence:** `docs/extending.md:42`, T9

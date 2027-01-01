@@ -49,9 +49,9 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Depends on: T2, T6.
 
 - [ ] **T8: A draft with a failed part still comes, and a second run leaves an open draft alone**\
-  Proves: S1 AC6; S2 AC7, AC10, AC11, AC12.\
-  Builds: in `draft-docs.yml`, the stop when `draft/<package>-<tag>` exists, and a *Missing* line for each part that fails: pictures, changelog, listings, page edits and the site build.\
-  Try it: from a throwaway branch, one run each with a picture test that can't pass, a wrong Claude login, and a page that breaks the build. Each opens a draft that names what's missing. Start a run while a draft is open: the draft doesn't change.\
+  Proves: S1 AC6; S2 AC7, AC10, AC11, AC12, AC15.\
+  Builds: in `draft-docs.yml`, the stop when `draft/<package>-<tag>` exists, `scripts/site.test.mjs` run on the built site, and a *Missing* line for each part that fails: pictures, changelog, listings, page edits, the site build and the checks of the built site.\
+  Try it: from a throwaway branch, one run each with a picture test that can't pass, a wrong Claude login, a page that breaks the build, and a renamed page. Each opens a draft that names what's missing. Start a run while a draft is open: the draft doesn't change.\
   Depends on: T4, T5, T7.
 
 - [ ] **T9: The docs match 17.1.0, through real drafts**\

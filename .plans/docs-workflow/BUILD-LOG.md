@@ -112,9 +112,9 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Run:** 53214746618 for 17.1.0, from `831d021`, 4 minutes. It opened pull request #4 into `feature/docs-workflow`. #4 isn't merged: only its ten pictures are used.
 - **Checked:** PASS. The changelog entry equals the release, all 13 listings equal the source, every sentence Claude wrote is true, the ten pictures are right, and the log shows no secret.
 - **Found:**
-  - GitHub holds back `ci.yml` on a pull request made by a workflow until someone clicks *Approve workflows to run*. Without that click, `scripts/site.test.mjs` doesn't run before a merge.
-  - `draft-docs.yml:48`: `actions/setup-dotnet@v4` targets Node 20, which GitHub has deprecated.
-  - `draft-docs.yml`, *Install Claude Code*: npm warns that the package's install script isn't on its allow list.
+  - GitHub holds back `ci.yml` on a pull request made by a workflow until someone clicks *Approve workflows to run*. Without that click, `scripts/site.test.mjs` doesn't run before a merge. T8 runs it in the draft job.
+  - `draft-docs.yml:48`: `actions/setup-dotnet@v4` targets Node 20, which GitHub has deprecated. Fixed below.
+  - `draft-docs.yml`, *Install Claude Code*: npm warns that the package's install script isn't on its allow list. Fixed below.
 
 ### Second part: the pages use the pictures
 
@@ -124,7 +124,17 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Shortcuts kept:** none
 - **Edge cases left:**
   - By the agent: the new test only sees `<img src="...">` with `src` first (`scripts/site.test.mjs:121`). Every page writes it that way today.
-  - Not settled: comments added by uSupport Automate, or by a site's own code, send no email. `docs/features/comment.md:15` and `docs/features/settings.md:79` read as if every comment does.
-- **For later tasks:** T9: the 17.1.0 draft also edits `docs/features/settings.md`, right below the new picture. It's made after this is merged, so there's no conflict.
+- **For later tasks:** T9: the 17.1.0 draft also edits `docs/features/settings.md`, right below the new picture. It's made after this is merged, so there's no conflict. Check that it also adds `EmailSentNotification` to the new list under *Built-in history handling*.
 - **Nits:**
   - `index.md:42`: the picture of the extra field shows an empty title, so its **Create ticket** button is grey. The test could fill in title and summary first.
+
+### Fixes the user approved before the second run
+
+- **Built:** the Extending page says when `TicketHistoryNotification` is published, and which notifications the history listens to. The Settings and Comments pages say that only comments added in the backoffice send an email. `actions/setup-dotnet` and the three actions in `pages.yml` are on versions that don't use Node 20. npm is told that Claude Code may run its install script.
+- **Tests:** none new. The test that pins the install line now also checks that only that package is allowed.
+- **Review:** PASS twice: the fixes, then three more sentences the first review pointed out.
+- **Not tried on GitHub yet:** the new `setup-dotnet` and the install line, in the second run. `pages.yml` runs on the next merge to `main`. Three public sites already deploy with the same versions.
+- **Edge cases left:** none
+- **Nits:**
+  - `docs/features/settings.md:17`, `:35` and `:78`: only tickets created in the backoffice send an email. Those from uSupport Automate don't.
+  - `docs/extending.md:17`: `UpdateTicketResolvedNotification` is published on every save of a ticket with a non-active status, not only when it's moved to one.

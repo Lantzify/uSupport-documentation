@@ -12,7 +12,7 @@ Comments make it possible to continue the conversation after a ticket has been c
 
 Comments are stored against a specific ticket and returned in reverse chronological order, with the newest comment first.
 
-When a comment is added:
+When a comment is added in the backoffice:
 
 * The ticket's `LastUpdatedBy` value is updated
 * The ticket's `LastUpdated` timestamp is refreshed
