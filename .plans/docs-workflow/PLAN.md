@@ -24,9 +24,9 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: the script's tests, then a run for 17.1.0 from the feature branch. The entry in the draft matches the release on GitHub.\
   Depends on: T2.
 
-- [ ] **T4: The draft updates the code listings and names types that no page shows**\
+- [x] **T4: The draft updates the code listings and names types that no page shows**\
   Proves: S4 AC1, AC2, AC3, AC4, AC5; S2 AC5.\
-  Builds: the listing part of `release-content.mjs`: it trims each public type to its members, writes `_includes/usupport/`, and lists the types no page shows and the files it couldn't cut up. In `tables.md`, types that build on `uSupportTypeBase` link to it. Tests for each.\
+  Builds: the listing part of `release-content.mjs`: it trims each public type to its members, writes `_includes/usupport/`, and lists the new types no page shows and the files it couldn't cut up. In `tables.md`, types that build on `uSupportTypeBase` link to it. Tests for each.\
   Try it: the script's tests, then a run for 17.1.0. `TrySendEmail` and `EmailSent` are in the draft's listings.\
   Depends on: T1, T3.
 

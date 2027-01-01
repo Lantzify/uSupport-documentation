@@ -203,3 +203,81 @@
 - **Why:** No reason given. `ARCHITECTURE.md`, Keys, already counts on you reading each draft before it goes live.
 - **Dropped:** Blocking scripts, as GitHub does on the release page. Images and other normal HTML would still have worked.
 - **Evidence:** T3's first review: a `<script>` in the notes was still in the built page
+
+## 2027-01-01: A draft only names types that are new in the release
+
+- **Decided by:** user
+- **Why:** 50 of the 88 public types in uSupport 17.1.0 are on no page, mostly internals, so every draft would repeat the same long list. 17.1.0 has 2 new ones, and 17.0.1 has none. `SPEC.md` R6 and `STORIES.md` S2 AC5 have the new wording.
+- **Dropped:** Every public type, as first planned. Leaving out internals by folder, which still repeats about 8 types and needs a list to keep up. Types already missing from the docs are never named.
+- **Evidence:** T4's run against the 17.1.0 source, and the public types compared between the tags 17.0.0, 17.0.1 and 17.1.0
+
+## 2027-01-01: A mention in another type's listing doesn't document a type
+
+- **Decided by:** user
+- **Why:** A new `Priority` type used by a field on `uSupportTicket` would count as documented, though no page says what it is. Only a page, or a listing of the type's own, counts.
+- **Dropped:** Counting every mention. Both ways give the same list for 2.4.1 to 17.1.0.
+- **Evidence:** `scripts/release-content.mjs:109`, test "S2 AC5: a name in another type's listing doesn't count as shown"
+
+## 2027-01-01: A page shows a type when it names it, except the changelog
+
+- **Decided by:** agent
+- **Why:** It needs no upkeep. The changelog is left out because the copied release notes would hide every new type they mention, such as `EmailSentNotification`.
+- **Dropped:** Counting only types with their own heading. Types described in running text would be named in the draft anyway.
+- **Evidence:** `scripts/release-content.mjs:191`
+
+## 2027-01-01: A type the script can't show in full keeps its old listing
+
+- **Decided by:** user
+- **Why:** A listing that silently misses members is worse than an old one. This covers types split over several declarations, and types with a constructor or members in brackets after the name. The file is named under *Missing*.
+- **Dropped:** Listing the part it can read. Merging the halves, which nothing in uSupport needs today.
+- **Evidence:** `scripts/release-content.mjs:99`, `scripts/release-content.mjs:139`, T4's first review
+
+## 2027-01-01: The script only rewrites listings that already exist
+
+- **Decided by:** agent
+- **Why:** A listing that no page includes isn't on the site. A new type is named under *Please check* instead, and you decide if it gets a page.
+- **Dropped:** A listing file for every public type.
+- **Evidence:** `_includes/usupport/`, `scripts/release-content.mjs:79`
+
+## 2027-01-01: A listed type that the release no longer has keeps its listing
+
+- **Decided by:** agent
+- **Why:** The script can't tell a removed type from a renamed one. The draft names it under *Please check*.
+- **Dropped:** Deleting the listing, which breaks the site build on every page that includes it.
+- **Evidence:** `scripts/release-content.mjs:98`
+
+## 2027-01-01: A listing has everything between the type's braces
+
+- **Decided by:** agent
+- **Why:** Doc comments and attributes belong to the members. A private member in a listed type would show too, but none has one today.
+- **Dropped:** Picking out the public members, which needs a real C# parser.
+- **Evidence:** T4's first review: all 352 public types in 2.4.1 to 17.1.0 are cut the same as by Microsoft's own parser
+
+## 2027-01-01: Indentation is removed by width, and a tab counts as four spaces
+
+- **Decided by:** agent
+- **Why:** At 17.0.1, `uSupportTicket` and `uSupportTicketType` mix tabs and spaces, and their listings came out uneven.
+- **Dropped:** Removing the first member's exact characters. It left 16 lines of `uSupportTicket` indented.
+- **Evidence:** test "S4 AC2: tabs and 8 spaces are the same indentation", T4's second review
+
+## 2027-01-01: The release before is the closest lower version on GitHub
+
+- **Decided by:** agent
+- **Why:** A missed 17.0.1 is drafted after 17.1.0, and has to be compared with 17.0.0. Prereleases count. The old tags with a `v` don't, since the workflow can't draft them. With no release before, every public type is new.
+- **Dropped:** The release published last, which is wrong for a missed release.
+- **Evidence:** `scripts/release-content.mjs:73`, `.github/workflows/draft-docs.yml:107`
+
+## 2027-01-01: The links to uSupportTypeBase are fixed text in the page
+
+- **Decided by:** agent
+- **Why:** Two types build on it, and that rarely changes. A new one won't get the link by itself.
+- **Dropped:** Letting the script write the links, which means changing page text that isn't a listing.
+- **Evidence:** `docs/references/tables.md:25`, `docs/references/tables.md:31`
+
+## 2027-01-01: The email template warning says who it applies to
+
+- **Decided by:** user
+- **Why:** Readers can tell if it's about them: they copied the templates, or set custom template paths.
+- **Dropped:** Why old templates break (the changed model and links), which the release has.
+- **Evidence:** `docs/changelog.md:12`
+- **Replaces:** 2027-01-01: The email template warning in 17.0.0 is a short version of the release's

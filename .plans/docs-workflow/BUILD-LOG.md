@@ -40,3 +40,25 @@ What each task built and how its review went, newest last. A task's commit has i
   - `scripts/release-content.mjs:38`: the comment says what the code does. Remove it, or give the check a name.
   - `scripts/release-content.mjs:12`, `:14`, `:15`, `:21` and its test: keeping Windows line endings only matters when the script is run by hand on Windows, so it can go.
   - `scripts/release-content.test.mjs:110`: the comment repeats the code. Remove it.
+
+## T4: The draft updates the code listings and names types that no page shows
+
+- **Built:** the listing part of `scripts/release-content.mjs`. It cuts each listed type out of the release's source, and names new public types that no page shows. `draft-docs.yml` checks out the release and the one before it, and shows a *Please check* part. `tables.md` links to `uSupportTypeBase`. The warning in the 17.0.0 changelog entry says who it applies to.
+- **Tests:** 19, for all six criteria, one of them over 6 kinds of unreadable file. On the real source, 17.1.0 updates 11 listings and names `EmailSentNotification` and `uSupportTicketHistoryHelper`. 17.0.1 updates 5 and names none.
+- **Review:** PASS in round 3. Round 1 passed with four gaps you chose to fix. Round 2: files that mix tabs and spaces gave unevenly indented listings. Umbraco's own source, about 6,000 types, was used to look for wrong cuts.
+- **Changed from the plan:** only types that are new in the release are named, not every type that no page shows. You decided this, and R6, S2 AC4 and S2 AC5 have the new wording.
+- **Not run yet:** the run for 17.1.0 on GitHub, which needs the branch pushed.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: a brace as text inside an interpolated string can cut a listing short without the draft saying so.
+  - By the user: a comment on the same line as the opening brace leaves the listing indented.
+  - By the agent: in a text over several lines that is indented less than the first member, the inner indentation is lost. No uSupport file has such a text.
+- **For later tasks:** T6 adds `docs/2.x/` and T12 adds changelogs to two pages. Neither should count as a page that shows a type (`scripts/release-content.mjs:191`).
+- **Nits:**
+  - `scripts/release-content.test.mjs:348`: no test says that a type with a single `partial` declaration is still cut.
+  - `scripts/release-content.mjs:96`: call `halves` `partialFiles`, and remove the comment above it.
+  - `scripts/release-content.mjs:98`: when a broken file hides a listed type, the draft names the file and also says the type wasn't found. The second line is misleading.
+  - `scripts/release-content.mjs:73`: nothing imports `releaseBefore`, so it needs no `export`.
+  - `scripts/release-content.mjs`, `cutUp`: the handling of a byte order mark and Windows line endings changes no test and no listing. It can go.
+  - `scripts/release-content.mjs`, above `cutUp`, and `draft-docs.yml:117`: both comments repeat the code. Remove them.
+  - `scripts/release-content.test.mjs:139`: the files are shortened, not "real files". Say "Shortened from".

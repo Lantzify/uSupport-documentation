@@ -32,7 +32,7 @@ uSupport-documentation/
 │   ├── draft-docs.yml            new: makes the draft, started by a release or by hand
 │   └── ci.yml                    changed: runs the script's tests and checks today's page addresses
 ├── scripts/
-│   ├── release-content.mjs       new: changelog entry, code listings, list of types no page shows
+│   ├── release-content.mjs       new: changelog entry, code listings, list of new types no page shows
 │   ├── release-content.test.mjs  new: its tests
 │   └── draft-prompt.md           new: what Claude is asked to do
 ├── screenshots/                  new: Playwright config, sample tickets and one test per picture

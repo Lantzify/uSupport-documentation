@@ -71,11 +71,11 @@ As the maintainer of the packages, I want a draft to say what changed and what i
   When the draft opens\
   Then the question is under *Please check*
 - **AC4** Nothing is unclear\
-  Given a release Claude is sure about, with every public type on a page\
+  Given a release Claude is sure about, with every new public type on a page\
   When its draft opens\
   Then it has no *Please check* part
-- **AC5** A type that no page shows\
-  Given a release with a public type that no page shows\
+- **AC5** A new type that no page shows\
+  Given a release with a public type that is new in the release and that no page shows\
   When its draft opens\
   Then the type is named under *Please check*
 - **AC6** No page needs changing\
@@ -295,7 +295,7 @@ Every *Done when* line in the brief, and every rule and target in the spec, with
 | Spec | R3 The entry is the release text, and older entries stay | S3 AC1, AC2, AC5, AC6 |
 | Spec | R4 Where entries go | S3 AC3, AC4 |
 | Spec | R5 Listings show the members at the tag | S4 AC1, AC2, AC4, AC5 |
-| Spec | R6 A type that no page shows is named | S2 AC5 |
+| Spec | R6 A new type that no page shows is named | S2 AC5 |
 | Spec | R7 A picture is replaced only when the screen looks different | S5 AC2 |
 | Spec | R8 A failed part doesn't stop the draft | S2 AC10, AC11 |
 | Spec | R9 The draft says when the site can't be built | S2 AC12 |

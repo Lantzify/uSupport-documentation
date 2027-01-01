@@ -57,7 +57,7 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 - **R3** The changelog entry is the text of the GitHub release, with its headings made smaller to fit the page. Nobody rewrites it. Entries up to 17.0.0 keep the text they have today, and 17.0.0 gets the missing warning about old email templates.
 - **R4** uSupport entries go in the changelog, newest first. uSync and Automate entries go under *Changelog* at the bottom of their own page.
 - **R5** Code listings show the members of each public type, as they are at the release tag, without `using` lines, namespace or indentation. A file the script can't cut up keeps its old listing and is named under *Missing*.
-- **R6** A public type that no page shows is named under *Please check*.
+- **R6** A public type that is new in the release and that no page shows is named under *Please check*.
 - **R7** A picture is replaced only when the screen looks different.
 - **R8** When a part fails, the draft still comes with the rest and says what's missing.
 - **R9** If the site can't be built with the changes, the draft says so under *Missing*.
