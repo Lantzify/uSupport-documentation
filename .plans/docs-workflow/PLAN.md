@@ -30,7 +30,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: the script's tests, then a run for 17.1.0. `TrySendEmail` and `EmailSent` are in the draft's listings.\
   Depends on: T1, T3.
 
-- [ ] **T5: Claude edits the affected pages, and the draft says what changed and what to check**\
+- [x] **T5: Claude edits the affected pages, and the draft says what changed and what to check**\
   Proves: S2 AC1, AC2, AC3, AC4, AC6, AC13, AC14.\
   Builds: `scripts/draft-prompt.md` and Claude's step in `draft-docs.yml`: the command line tool, limited to reading and editing the docs, with the release notes and the code changes since the release before. The checkout keeps no GitHub key on disk. Its answer becomes *What changed* and *Please check*.\
   Try it: you run `claude setup-token` and store the login as a secret in the docs repo. A run for 17.1.0 describes `EmailSentNotification` on the Extending page. The same Claude command, with a prompt that asks for a commit, a web page and a file outside the docs, is refused all three.\

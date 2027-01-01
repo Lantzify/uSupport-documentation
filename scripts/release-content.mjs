@@ -1,4 +1,4 @@
-import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const heading = /^ {0,3}(#{1,6})(?=\s|$)/;
@@ -9,6 +9,17 @@ const notCode = /\/\/.*|\/\*[\s\S]*?\*\/|("{3,})[\s\S]*?\1|\$*@\$*"(?:""|[^"])*"
 
 // Jekyll runs Liquid on pages and includes, so every brace that would start a tag is printed by Liquid instead
 const showBraces = text => text.replace(/\{(?=[{%])/g, '{{ "{" }}');
+
+// Text from Claude or the release goes in a pull request, where it could notify a person, close an issue, add a link
+// or hide the rest in a comment or a code block. A zero width space breaks each of those and isn't seen
+const harmless = text => text.replace(/\s+/g, ' ').trim()
+  .replace(/[@#<&\\\]]|:(?=\/\/)|\/(?=\d)|www(?=\.)|GH(?=-\d)|^(?:`(?=``+[^`]*$)|~(?=~~))/gi, '$&\u200B');
+const inCode = text => `\`${harmless(text)}\``;
+
+const filesIn = (folder, extension) => readdirSync(folder, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && entry.name.endsWith(extension))
+  .map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+  .sort();
 
 export function addEntry(page, { tagName, body, url }) {
   const missing = body.trim() ? [] : ['The release has no notes, so the changelog entry only links to it.'];
@@ -76,7 +87,7 @@ export function releaseBefore(tags, tag) {
     .sort((a, b) => (isNewer(a, b) ? -1 : 1))[0];
 }
 
-function updateListings(files, earlier, listed, pages) {
+function updateListings(files, earlier, listed) {
   const types = new Map();
   const uncut = new Set();
   const partials = new Map();
@@ -95,7 +106,7 @@ function updateListings(files, earlier, listed, pages) {
     // One file for each partial declaration, public or not
     const halves = partials.get(name) ?? [];
     if (!found) {
-      pleaseCheck.push(`\`${name}\` has a listing but wasn't found in the release, so the listing is the old one.`);
+      pleaseCheck.push(`${inCode(name)} has a listing but wasn't found in the release, so the listing is the old one.`);
     } else if (found.length > 1 || halves.length > 1 || found[0].listing === undefined) {
       for (const file of [...found.map(type => type.file), ...halves]) uncut.add(file);
     } else {
@@ -103,16 +114,12 @@ function updateListings(files, earlier, listed, pages) {
     }
   }
 
-  const shown = pages.join('\n');
   const existed = new Set(earlier.flatMap(({ code }) => cutUp(code).declarations.map(({ name }) => name)));
-  const unshown = [...types.keys()]
-    .filter(name => !existed.has(name) && !listed.includes(name) && !new RegExp(`\\b${name}\\b`).test(shown))
-    .sort();
-  if (unshown.length) pleaseCheck.push(`No page shows these new public types: ${unshown.map(name => `\`${name}\``).join(', ')}.`);
+  const newTypes = [...types.keys()].filter(name => !existed.has(name) && !listed.includes(name)).sort();
 
-  const missing = [...uncut].map(file => `The script couldn't cut up \`${file}\`, so any listing from it is the old one.`);
+  const missing = [...uncut].map(file => `The script couldn't cut up ${inCode(file)}, so any listing from it is the old one.`);
 
-  return { listings, missing, pleaseCheck };
+  return { listings, missing, pleaseCheck, newTypes };
 }
 
 // The public types in a C# file, each with its members as a listing when they can be cut out
@@ -165,7 +172,91 @@ function outdent(line, by) {
   return line.slice(cut);
 }
 
-if (import.meta.main && process.argv[2] === '--before') {
+// Asked when the draft is written, so a type that Claude has just added to a page isn't named
+function unshown(types) {
+  // The changelog names what is new without showing it
+  const pages = ['index.md', ...filesIn('docs', '.md').filter(file => file !== 'changelog.md').map(file => `docs/${file}`)];
+  const shown = pages.map(file => readFileSync(file, 'utf8')).join('\n');
+
+  return types.filter(name => !new RegExp(`\\b${name}\\b`).test(shown));
+}
+
+function draftBody(tag, changed, answerFile, missing, pleaseCheck) {
+  let answer;
+  let raw = '';
+  let wrong = 'it has no structured_output';
+  try {
+    raw = readFileSync(answerFile, 'utf8');
+    const result = JSON.parse(raw);
+    raw = result.result ?? raw;
+    answer = result.structured_output;
+  } catch (error) {
+    // Never the error's own message: it can quote the answer, and GitHub runs a line in the log starting with ::
+    if (error.code) wrong = `the file couldn't be opened (${error.code})`;
+    else if (error instanceof SyntaxError) wrong = "it isn't JSON";
+  }
+
+  const named = (folder, extension) => changed
+    .filter(file => file.startsWith(folder) && file.endsWith(extension))
+    .map(file => file.slice(folder.length, -extension.length));
+  const listings = named('_includes/usupport/', '.cs');
+  const pictures = named('assets/', '.png').map(name => `the ${harmless(name.replaceAll('-', ' '))}`);
+  const pages = changed.filter(file => file === 'index.md' || (file.startsWith('docs/') && file !== 'docs/changelog.md'));
+
+  const whatChanged = [
+    changed.includes('docs/changelog.md') && `**Changelog:** ${tag} added, copied from the GitHub release.`,
+    listings.length && `**Code listings:** ${listings.map(inCode).join(', ')} updated to the code in ${tag}.`,
+    pictures.length && `**Pictures:** ${pictures.length} changed: ${pictures.join(', ')}.`,
+    // Which pages changed comes from git, and only the why from Claude
+    ...pages.map(file => {
+      const title = readFileSync(file, 'utf8').match(/^title:[ \t]*(.+?)\s*$/m)?.[1] ?? file;
+      const why = answer?.pages.filter(({ page }) => page === file).map(({ change }) => harmless(change)).join(' ');
+
+      return `**${harmless(title)}:** ${why || "changed, and Claude didn't say why."}`;
+    }),
+  ].filter(Boolean).map(text => `- ${text}\n`).join('');
+
+  let check = pleaseCheck;
+  if (answer) {
+    check += answer.pleaseCheck.map(text => `- ${harmless(text)}\n`).join('');
+  } else {
+    // The draft is this script's output, so the log gets the other stream
+    console.error(`Claude's answer couldn't be read: ${wrong}.`);
+    check += "- Claude's answer couldn't be read, so check the page changes yourself.\n";
+    // In a code block nothing is a mention. The fence is longer than any in the answer, so the answer can't end it
+    const fence = '`'.repeat(Math.max(2, ...(raw.match(/`+/g) ?? []).map(ticks => ticks.length)) + 1);
+    if (raw) check += `\n  ${fence}\n${raw.slice(0, 5000).trim().replace(/^/gm, '  ')}\n  ${fence}\n`;
+  }
+
+  return [
+    missing && `⚠️ **Missing:**\n\n${missing}`,
+    whatChanged && `**What changed**\n\n${whatChanged}`,
+    check && `**Please check**\n\n${check}`,
+    'Merging this puts it on the live site.\n',
+  ].filter(Boolean).join('\n');
+}
+
+if (import.meta.main && process.argv[2] === '--prompt') {
+  const [name, tag, folder, before] = process.argv.slice(3);
+  const { body } = JSON.parse(readFileSync(join(folder, 'release.json'), 'utf8'));
+  const changes = before ? readFileSync(join(folder, 'code.diff'), 'utf8') : 'There is no release before, so there are no code changes to read.';
+
+  process.stdout.write([
+    readFileSync(new URL('draft-prompt.md', import.meta.url), 'utf8'),
+    `The release: ${name} ${tag}${before ? `, compared with ${before}` : ''}\n`,
+    `<release-notes>\n${body}\n</release-notes>\n`,
+    `<code-changes>\n${changes}\n</code-changes>\n`,
+  ].join('\n'));
+} else if (import.meta.main && process.argv[2] === '--draft') {
+  const [tag, folder] = process.argv.slice(3);
+  const read = file => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : '');
+  const changed = read('changed.txt').split('\0').filter(Boolean);
+
+  const types = unshown(read('new-types.txt').split('\n').filter(Boolean));
+  const newTypes = types.length ? `- No page shows these new public types: ${types.map(inCode).join(', ')}.\n` : '';
+
+  process.stdout.write(draftBody(tag, changed, join(folder, 'claude.json'), read('missing.md'), read('please-check.md') + newTypes));
+} else if (import.meta.main && process.argv[2] === '--before') {
   const [tag, releasesFile] = process.argv.slice(3);
   const before = releaseBefore(JSON.parse(readFileSync(releasesFile, 'utf8')).map(release => release.tagName), tag);
 
@@ -179,21 +270,16 @@ if (import.meta.main && process.argv[2] === '--before') {
   writeFileSync(changelog, page);
 
   const includes = '_includes/usupport';
-  const read = (folder, extension) => readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith(extension))
-    .map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
-    .sort();
-  const readSource = folder => read(folder, '.cs').map(file => ({ file, code: readFileSync(join(folder, file), 'utf8') }));
+  const readSource = folder => filesIn(folder, '.cs').map(file => ({ file, code: readFileSync(join(folder, file), 'utf8') }));
   // A first release has nothing before it, so all its types are new
   const earlier = beforeFolder ? readSource(beforeFolder) : [];
-  const listed = read(includes, '.cs').map(file => file.slice(0, -'.cs'.length));
-  // The changelog names what is new without showing it
-  const pages = ['index.md', ...read('docs', '.md').filter(file => file !== 'changelog.md').map(file => `docs/${file}`)];
-  const content = updateListings(readSource(sourceFolder), earlier, listed, pages.map(file => readFileSync(file, 'utf8')));
+  const listed = filesIn(includes, '.cs').map(file => file.slice(0, -'.cs'.length));
+  const content = updateListings(readSource(sourceFolder), earlier, listed);
 
   for (const [name, listing] of content.listings) writeFileSync(join(includes, `${name}.cs`), listing);
 
   const report = (file, lines) => appendFileSync(join(outputFolder, file), lines.map(text => `- ${text}\n`).join(''));
   report('missing.md', [...missing, ...content.missing]);
   report('please-check.md', content.pleaseCheck);
+  writeFileSync(join(outputFolder, 'new-types.txt'), content.newTypes.join('\n'));
 }

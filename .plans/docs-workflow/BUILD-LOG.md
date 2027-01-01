@@ -62,3 +62,23 @@ What each task built and how its review went, newest last. A task's commit has i
   - `scripts/release-content.mjs`, `cutUp`: the handling of a byte order mark and Windows line endings changes no test and no listing. It can go.
   - `scripts/release-content.mjs`, above `cutUp`, and `draft-docs.yml:117`: both comments repeat the code. Remove them.
   - `scripts/release-content.test.mjs:139`: the files are shortened, not "real files". Say "Shortened from".
+
+## T5: Claude edits the affected pages, and the draft says what changed and what to check
+
+- **Built:** Claude's step in `draft-docs.yml`, limited to reading the docs and editing the pages, with its prompt in `scripts/draft-prompt.md`. `release-content.mjs` puts together the prompt and the pull request text, with *What changed* and *Please check*.
+- **Tests:** 15, for all seven criteria. What depends on Claude was run for real on this machine: 17.1.0 twice, a made-up release that changes no page, and twice with a prompt that tried to get out. All page edits for 17.1.0 were true to the source.
+- **Review:** PASS in round 3, and again after the log line you asked for. Round 1: the draft named a type that Claude had just described, and titles and file names could notify people. Round 2: an issue number or address after an underscore was still a link.
+- **Not run yet:** the run for 17.1.0 on GitHub. It needs the branch pushed and the secret `CLAUDE_CODE_OAUTH_TOKEN` in the docs repo. Symlinks inside a release were only checked by reading.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: a release as big as 17.0.0 may be too much for Claude to read. Until T8, no draft opens then. After T8 it comes without page edits.
+  - By the agent: a question that starts with a list or quote marker and then an unclosed code block shows as an empty box.
+  - By the agent: commit ids and security advisory numbers still become links, but only to GitHub's own pages.
+- **For later tasks:**
+  - T6: Claude must not edit `docs/2.x/`, which is frozen.
+  - T8: if Claude gives five answers in the wrong form, its step fails. The JSON it leaves then has no `structured_output`, and the script handles that.
+  - T12: Claude must leave the changelogs on the uSync and Automate pages alone.
+- **Nits:**
+  - `scripts/release-content.mjs:223`: the test already fails without what this comment protects. Remove it.
+  - `scripts/release-content.test.mjs:681` and `:599`: both comments repeat ones in the script. Remove them.
+  - `scripts/release-content.mjs:109`: no test fails if the cleaning is taken out of the "has a listing but wasn't found" line.

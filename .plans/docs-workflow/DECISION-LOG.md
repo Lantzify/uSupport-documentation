@@ -281,3 +281,66 @@
 - **Dropped:** Why old templates break (the changed model and links), which the release has.
 - **Evidence:** `docs/changelog.md:12`
 - **Replaces:** 2027-01-01: The email template warning in 17.0.0 is a short version of the release's
+
+## 2027-01-01: Claude can only edit the pages, not every file in the docs repo
+
+- **Decided by:** agent
+- **Why:** Later steps run `Gemfile`, `_config.yml` and the scripts, with a key that can push. A release's text could get Claude to put code there. The changelog is closed too, since the script copies it.
+- **Dropped:** Edits anywhere in the repo, and counting on `git add` to keep the rest out. That's too late: the site build has already run the files.
+- **Evidence:** `.github/workflows/draft-docs.yml:170`. Two runs with a prompt that tried to get out: nothing outside the pages changed on disk or in git.
+
+## 2027-01-01: Claude Code is pinned to one version, the model isn't
+
+- **Decided by:** agent
+- **Why:** The limits depend on the tool's flags, so a new version should be tested before it's used. The model is your plan's default, so it stays current by itself.
+- **Dropped:** The latest version of the tool on every run. A fixed model, which goes out of date.
+- **Evidence:** `.github/workflows/draft-docs.yml:149`
+
+## 2027-01-01: New types are checked after Claude's edits
+
+- **Decided by:** agent
+- **Why:** The draft said no page shows `EmailSentNotification`, right after saying it was added to Extending.
+- **Dropped:** Checking before the edits. Telling Claude which types are missing: it already gets the code changes.
+- **Evidence:** `scripts/release-content.mjs:255`, T5's first review
+
+## 2027-01-01: Text from outside can't link, notify or close anything from a draft
+
+- **Decided by:** agent
+- **Why:** A name such as `@someone` or "fixes #1" in a release would act on GitHub when the draft opens or is merged. Everything the workflow didn't write itself gets an invisible character in those places.
+- **Dropped:** Cleaning only Claude's sentences. Titles, file names and picture names got through.
+- **Evidence:** `scripts/release-content.mjs:15`. Web addresses in the draft's text can't be clicked, and copying a cleaned word copies the invisible character.
+
+## 2027-01-01: What changed names the types, not their new members
+
+- **Decided by:** agent
+- **Why:** The script knows which listings changed. Saying which members are new takes more parsing, and the draft's own diff shows them.
+- **Dropped:** "`uSupportTicket` has `EmailSent`", as in the spec's example. Also "1 of 10" for pictures: it says "1 changed: the dashboard."
+- **Evidence:** `scripts/release-content.mjs:208`, `SPEC.md`, The draft pull request
+
+## 2027-01-01: A page that Claude changed without saying why is still listed
+
+- **Decided by:** agent
+- **Why:** You see every changed page, whatever Claude answers. What it says about a page that didn't change is left out.
+- **Dropped:** Trusting Claude's own list of pages.
+- **Evidence:** `scripts/release-content.mjs:215`
+
+## 2027-01-01: With no release before, Claude only gets the release notes
+
+- **Decided by:** agent
+- **Why:** There are no changes to show it, only the whole source.
+- **Dropped:** Sending the whole source.
+- **Evidence:** `.github/workflows/draft-docs.yml:158`
+
+## 2027-01-01: Claude gets all code changes, generated code included
+
+- **Decided by:** user
+- **Why:** No reason given.
+- **Dropped:** Leaving out generated code and lock files, about a third of the text. A release as big as 17.0.0 may be too much for Claude to read, and then comes without page edits.
+- **Evidence:** 2.4.1 to 17.0.0 is 666 KB of changes, 17.0.1 to 17.1.0 is 143 KB
+
+## 2027-01-01: The log says why Claude's answer couldn't be read
+
+- **Decided by:** user
+- **Why:** The draft only says that it couldn't.
+- **Dropped:** Ignoring the error. The log leaves out the error's own text, because it quotes the answer and GitHub reads some log lines as commands.
+- **Evidence:** `scripts/release-content.mjs:224`, test "S2 AC3: an answer in another form is shown as text, and the rest of the draft stays"

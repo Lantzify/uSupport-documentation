@@ -145,6 +145,33 @@ jobs:
           mv package "$RUNNER_TEMP/package" # Or the site build would take it for pages
           if [[ -n $BEFORE ]]; then mv package-before "$RUNNER_TEMP/package-before"; fi
           node scripts/release-content.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP" "$RUNNER_TEMP/package/src/$PACKAGE" ${BEFORE:+"$RUNNER_TEMP/package-before/src/$PACKAGE"}
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.358
+      # git compares a link in the release as a link, so it can't pull another file into the prompt
+      - name: Put together what Claude gets
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+          BEFORE: ${{ steps.before.outputs.tag }}
+        run: |
+          if [[ -n $BEFORE ]]; then
+            (cd "$RUNNER_TEMP" && git diff --no-index --no-ext-diff --no-textconv -U10 "package-before/src/$PACKAGE" "package/src/$PACKAGE" > code.diff) || [[ $? == 1 ]]
+          fi
+          node scripts/release-content.mjs --prompt "$PACKAGE" "$TAG" "$RUNNER_TEMP" $BEFORE > "$RUNNER_TEMP/prompt.md"
+      # The release's text is in the prompt, so treat this step as if that text runs it: no other secret, and no tool beyond these
+      - name: Let Claude edit the pages
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DISABLE_AUTOUPDATER: 1
+        timeout-minutes: 20
+        run: |
+          claude -p --restricted --safe-mode --strict-mcp-config --tools Read,Edit,Glob,Grep \
+            --permission-mode dontAsk --permission-prompts none --no-session-persistence \
+            --allowedTools 'Edit(/index.md)' 'Edit(/docs/**/*.md)' \
+            --disallowedTools 'Edit(/docs/changelog.md)' \
+            --output-format json \
+            --json-schema '{"type":"object","additionalProperties":false,"required":["pages","pleaseCheck"],"properties":{"pages":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["page","change"],"properties":{"page":{"type":"string"},"change":{"type":"string"}}}},"pleaseCheck":{"type":"array","items":{"type":"string"}}}}' \
+            < "$RUNNER_TEMP/prompt.md" > "$RUNNER_TEMP/claude.json"
       - name: Build with Jekyll
         run: bundle exec jekyll build
       - name: Open the draft
@@ -153,28 +180,17 @@ jobs:
           PACKAGE: ${{ inputs.package }}
           TAG: ${{ inputs.tag }}
         run: |
-          git add assets docs _includes
+          git add assets docs _includes index.md
           if git diff --cached --quiet; then
             echo "::notice::Nothing changed, so there's no draft."
             exit 0
           fi
+          git diff --cached --name-only -z > "$RUNNER_TEMP/changed.txt"
+          node scripts/release-content.mjs --draft "$TAG" "$RUNNER_TEMP" > "$RUNNER_TEMP/body.md"
           branch="draft/$PACKAGE-$TAG"
           title="Docs for $PACKAGE $TAG"
           git switch -c "$branch"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "$title"
           gh auth setup-git
           git push origin "$branch"
-          {
-            if [[ -s $RUNNER_TEMP/missing.md ]]; then
-              printf '⚠️ **Missing:**\n\n'
-              cat "$RUNNER_TEMP/missing.md"
-              echo
-            fi
-            if [[ -s $RUNNER_TEMP/please-check.md ]]; then
-              printf '**Please check**\n\n'
-              cat "$RUNNER_TEMP/please-check.md"
-              echo
-            fi
-            echo "Merging this puts it on the live site."
-          } > "$RUNNER_TEMP/body.md"
           gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
