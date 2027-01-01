@@ -25,7 +25,7 @@ Status-specific fields are:
 
 Status behavior:
 
-* `Default`: newly created tickets receive this status
+* `Default`: newly created tickets receive this status. If no status is the default, tickets can't be created
 * `Active`: if `false`, tickets with that status are treated as resolved
 
 ### Default statuses
