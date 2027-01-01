@@ -7,6 +7,10 @@ nav_order: 8
 # Changelog
 
 ## 17.0.0
+
+{: .warning }
+If you customised the email templates, copy them again from the new ones when you upgrade from 2.x ([download](https://github.com/Lantzify/uSupport/raw/refs/heads/main/assets/email-templates.zip)). Old templates fail to compile, and the error is only written to the log, so emails stop without a visible error.
+
 Added
 {: .label .label-purple }
 - Support for Umbraco 17 and .NET 10

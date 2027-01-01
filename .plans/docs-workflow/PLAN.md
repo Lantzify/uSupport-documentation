@@ -18,7 +18,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: you allow GitHub Actions to create pull requests in the repo's settings, and merge T1 and T2 to `main`. *Run workflow* for uSupport 17.1.0 opens the draft. Merge it into the feature branch and run again: the dashboard picture doesn't change. If it does, stop: the design counts on it.\
   Depends on: none.
 
-- [ ] **T3: The draft adds the changelog entry, copied from the GitHub release**\
+- [x] **T3: The draft adds the changelog entry, copied from the GitHub release**\
   Proves: S3 AC1, AC2, AC3, AC5, AC6, AC7, AC8.\
   Builds: `scripts/release-content.mjs` with the changelog part, called from `draft-docs.yml`. `scripts/release-content.test.mjs`, run by `ci.yml`, with the real notes of 17.1.0, 17.0.1 and uSync 17.0.0 as input. The email template warning in the 17.0.0 entry of `docs/changelog.md`. `_config.yml` leaves `scripts/` out of the site.\
   Try it: the script's tests, then a run for 17.1.0 from the feature branch. The entry in the draft matches the release on GitHub.\

@@ -103,6 +103,18 @@ jobs:
         with:
           name: pictures
           path: assets
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Add the changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$TAG" --repo "Lantzify/$PACKAGE" --json body,tagName,url > "$RUNNER_TEMP/release.json"
+          node scripts/release-content.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP"
       - name: Build with Jekyll
         run: bundle exec jekyll build
       - name: Open the draft
@@ -111,7 +123,7 @@ jobs:
           PACKAGE: ${{ inputs.package }}
           TAG: ${{ inputs.tag }}
         run: |
-          git add assets
+          git add assets docs
           if git diff --cached --quiet; then
             echo "::notice::Nothing changed, so there's no draft."
             exit 0
@@ -122,4 +134,12 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "$title"
           gh auth setup-git
           git push origin "$branch"
-          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body "Merging this puts it on the live site."
+          {
+            if [[ -s $RUNNER_TEMP/missing.md ]]; then
+              printf '⚠️ **Missing:**\n\n'
+              cat "$RUNNER_TEMP/missing.md"
+              echo
+            fi
+            echo "Merging this puts it on the live site."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"

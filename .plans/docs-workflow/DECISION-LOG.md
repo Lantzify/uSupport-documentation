@@ -168,3 +168,38 @@
 - **Why:** It can be merged right away, as the draft's own text says.
 - **Dropped:** GitHub's Draft state, which adds a *Ready for review* click before every merge.
 - **Evidence:** `.github/workflows/draft-docs.yml:124`, `SPEC.md`, The draft pull request
+
+## 2027-01-01: A version that already has a changelog entry is left as it is
+
+- **Decided by:** agent
+- **Why:** A second run can't write the entry twice or undo your edits to it. If nothing else changed either, the run opens no draft.
+- **Dropped:** Writing the entry again from the release. Notes you change on GitHub afterwards don't reach the docs by themselves.
+- **Evidence:** `scripts/release-content.mjs:10`
+
+## 2027-01-01: A missed release goes in version order, not on top
+
+- **Decided by:** agent
+- **Why:** 17.0.1 is drafted after 17.1.0 was released, and the changelog is newest first.
+- **Dropped:** Always adding the entry at the top, which is simpler but only right when releases are drafted in order.
+- **Evidence:** `scripts/release-content.mjs:16`, test "S3 AC3: a missed release goes below the newer ones"
+
+## 2027-01-01: The draft's words for a release without notes
+
+- **Decided by:** agent
+- **Why:** The spec says what the draft tells you, not the exact words. *Missing* says "The release has no notes, so the changelog entry only links to it.", and the link is called "Release on GitHub".
+- **Dropped:** none
+- **Evidence:** `scripts/release-content.mjs:7`, `scripts/release-content.mjs:13`
+
+## 2027-01-01: The email template warning in 17.0.0 is a short version of the release's
+
+- **Decided by:** agent
+- **Why:** Entries up to 17.0.0 keep their own text, so the warning is written to fit there instead of copied. The review found it true to the release.
+- **Dropped:** Copying the release's text word for word, which the rule only asks for in new entries.
+- **Evidence:** `docs/changelog.md:12`, the 17.0.0 release on Lantzify/uSupport
+
+## 2027-01-01: HTML in release notes goes on the site as it is
+
+- **Decided by:** user
+- **Why:** No reason given. `ARCHITECTURE.md`, Keys, already counts on you reading each draft before it goes live.
+- **Dropped:** Blocking scripts, as GitHub does on the release page. Images and other normal HTML would still have worked.
+- **Evidence:** T3's first review: a `<script>` in the notes was still in the built page
