@@ -39,7 +39,9 @@ This allows a type to be either a simple category or a category with an attached
 ### Umbraco property
 You can attach an Umbraco data type to a ticket type when users need to provide structured input. The built-in `Page error` type does this by adding a page picker so the affected page can be selected directly.
 
-When a ticket type contains a property editor, the create-ticket overlay inserts an extra step before the title and summary fields.
+When a ticket type contains a property editor, the create-ticket dialog shows it under the title and summary fields.
+
+<img src="/uSupport-documentation/assets/create-ticket-field.png" alt="The Page field under the title and summary">
 
 ### Built-in example
 
@@ -76,4 +78,4 @@ Ticket types are ordered manually in the tree. If tickets already depend on a ty
 
 ## Screenshots
 
-<img src="/uSupport-documentation/assets/ticketTypes.PNG">
+<img src="/uSupport-documentation/assets/ticket-types.png" alt="The list of ticket types">

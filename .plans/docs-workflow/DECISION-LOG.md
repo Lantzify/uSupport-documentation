@@ -421,3 +421,24 @@
 - **Why:** uSupport's own test data says "Test ticket" and "Admin". The pictures also go on the README and the Marketplace.
 - **Dropped:** Reusing the test data.
 - **Evidence:** `screenshots/tickets.ts`, `screenshots/docs.config.ts`
+
+## 2027-01-02: The home page fills in the whole dialog in one step
+
+- **Decided by:** agent
+- **Why:** In v17 the title, the summary and the extra field are in the same dialog. The extra field comes before the click on **Create ticket**, since it can't be filled in afterwards.
+- **Dropped:** Keeping the extra field as its own step, which would still read as a separate screen.
+- **Evidence:** `index.md:38`. uSupport 17.1.0, `create-ticket.modal.element.ts:63` and `ticket.view.element.ts:59`
+
+## 2027-01-02: The picture of the ticket editor is on two pages
+
+- **Decided by:** agent
+- **Why:** The last step on the home page and the Tickets page both describe that screen. The old picture at the last step showed the dashboard, which isn't what the step says.
+- **Dropped:** The new dashboard picture at the last step.
+- **Evidence:** `index.md`, step 6. `docs/features/ticket.md:55`
+
+## 2027-01-02: The pages say who gets comment emails
+
+- **Decided by:** agent
+- **Why:** The new Settings picture says the address gets "new tickets and comments from authors". The Settings and Comments pages said it gets every comment, which is wrong in 17.1.0 and was in 17.0.1.
+- **Dropped:** Leaving the Comments page, which has no picture. It would contradict the Settings page.
+- **Evidence:** `docs/features/settings.md:35`, `docs/features/comment.md:19`. uSupport 17.1.0, `uSupportTicketCommentController.cs:84`

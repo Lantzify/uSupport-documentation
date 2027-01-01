@@ -9,6 +9,8 @@ nav_order: 5
 
 Settings are stored in the database and edited under **uSupport > Settings** in the backoffice.
 
+<img src="/uSupport-documentation/assets/settings.png" alt="The Settings page with the email settings">
+
 For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks the configured SMTP `From` address before sending.
 
 ## SendEmailOnTicketCreated
@@ -30,7 +32,7 @@ Default value: **true**
 ```
 
 ## TicketUpdateEmail
-When a new ticket is created or a comment is added, update emails are sent to this address. You can provide a comma-separated list.
+It's called **Support email** in the backoffice. New tickets are sent to this address, and so are comments written by the ticket's author. You can provide a comma-separated list.
 <br />
 Default value: **None**
 ```
@@ -74,7 +76,7 @@ Default value: **/Views/Partials/uSupport/Emails/UpdateTicketEmail.cshtml**
 The package uses these settings in three different flows:
 
 * **Create ticket**: if `SendEmailOnTicketCreated` is `true`, an email is sent to `TicketUpdateEmail`
-* **Add comment**: an update email is sent to `TicketUpdateEmail`
+* **Add comment**: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
 * **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author
 
 ## References

@@ -26,33 +26,33 @@ The package is built around a simple idea: keep the issue, its status, its comme
 ## How to create a ticket
 
 **Step 1**. Open the dashboard in the Content section and click **Create ticket**.
-<img src="/uSupport-documentation/assets/createTicket/step1.png">
+<img src="/uSupport-documentation/assets/dashboard.png" alt="The Support dashboard with the Create ticket button">
 
 ---
 
 **Step 2**. Choose a [ticket type](/uSupport-documentation/docs/features/ticketType).
-<img src="/uSupport-documentation/assets/createTicket/step2.png">
+<img src="/uSupport-documentation/assets/create-ticket-type.png" alt="Choosing a ticket type">
 
 ---
 
-**Step 3**. If the selected ticket type includes an Umbraco property, such as the default `Page error` type, complete the extra field that appears. If not, continue to step 4.
-<img src="/uSupport-documentation/assets/createTicket/step3.png">
+**Step 3**. Enter a title and summary.
+<img src="/uSupport-documentation/assets/create-ticket-details.png" alt="A filled in title and summary">
+
+If the selected ticket type includes an Umbraco property, such as the default `Page error` type, fill in its extra field too. It's in the same dialog, under the title and summary.
+<img src="/uSupport-documentation/assets/create-ticket-field.png" alt="The Page field under the title and summary">
+
+Click **Create ticket**. uSupport generates an external ticket ID automatically.
 
 ---
 
-**Step 4**. Enter the ticket details and create the ticket. uSupport generates an external ticket ID automatically.
-<img src="/uSupport-documentation/assets/createTicket/step4.PNG">
+**Step 4**. The ticket is created with the default [ticket status](/uSupport-documentation/docs/features/ticketStatus).
 
 ---
 
-**Step 5**. The ticket is created with the default [ticket status](/uSupport-documentation/docs/features/ticketStatus).
+**Step 5**. If `TicketUpdateEmail` and your SMTP settings are configured, a notification email is sent to the address defined in that setting.
+ <img src="/uSupport-documentation/assets/new-ticket-email.png" alt="The email about a new ticket">
 
 ---
 
-**Step 6**. If `TicketUpdateEmail` and your SMTP settings are configured, a notification email is sent to the address defined in that setting.
- <img src="/uSupport-documentation/assets/createTicket/step6.PNG">
-
----
-
-**Step 7**. Support staff can now manage the ticket in the `uSupport` section, add comments, update the status, and optionally send update emails to the ticket author.
- <img src="/uSupport-documentation/assets/createTicket/step7.PNG">
+**Step 6**. Support staff can now manage the ticket in the `uSupport` section, add comments, update the status, and optionally send update emails to the ticket author.
+ <img src="/uSupport-documentation/assets/ticket-editor.png" alt="A ticket open in the uSupport section">

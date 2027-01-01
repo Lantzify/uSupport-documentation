@@ -95,7 +95,9 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ## T7: All ten pictures are taken, and the docs pages use them
 
-**Not done yet.** The first part, the picture tests, is built and reviewed. The pictures themselves and the pages wait for a run on GitHub.
+**Not ticked yet.** Both parts are built and reviewed. What's left is a second run on GitHub for 17.1.0, which must change no pictures (S5 AC3).
+
+### First part: the picture tests
 
 - **Built:** the other nine tests in `screenshots/`, with made-up sample tickets. Every test saves the login when it's done.
 - **Tests:** nine picture tests, run on Windows against uSupport 17.1.0, each run on a fresh database. A second run replaces nothing, a changed word replaces only that screen's picture, and with one broken screen the other nine still come.
@@ -103,8 +105,26 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Shortcuts kept:** none new. The login's three tries from T2 were needed once in the reviewer's first seven full runs.
 - **Edge cases left:**
   - By the agent: if the browser itself crashes in the middle of a test, the login isn't saved, and the next test may have to log in again.
-- **For the second part:**
-  - `index.md` and `docs/features/ticketType.md` describe a separate step for the extra field. In 17.1.0 it's in the same dialog as the title and summary.
-  - `docs/features/settings.md` has no picture today.
-  - `assets/ticket-history.png` keeps its name, and the run replaces the old picture.
 - **Nits:** none
+
+### The first run on GitHub with T3, T4, T5 and T7
+
+- **Run:** 53214746618 for 17.1.0, from `831d021`, 4 minutes. It opened pull request #4 into `feature/docs-workflow`. #4 isn't merged: only its ten pictures are used.
+- **Checked:** PASS. The changelog entry equals the release, all 13 listings equal the source, every sentence Claude wrote is true, the ten pictures are right, and the log shows no secret.
+- **Found:**
+  - GitHub holds back `ci.yml` on a pull request made by a workflow until someone clicks *Approve workflows to run*. Without that click, `scripts/site.test.mjs` doesn't run before a merge.
+  - `draft-docs.yml:48`: `actions/setup-dotnet@v4` targets Node 20, which GitHub has deprecated.
+  - `draft-docs.yml`, *Install Claude Code*: npm warns that the package's install script isn't on its allow list.
+
+### Second part: the pages use the pictures
+
+- **Built:** the ten pictures from #4, each on at least one page, with alt texts. The nine old ones are deleted. The home page has six steps instead of seven, and the extra field is no longer a step of its own. The Settings, Comments and Tickets pages say who gets comment emails and what the history shows.
+- **Tests:** 1, for S5 AC1, on the built site: every picture the tests take is shown on a page, and no page outside 2.x points to a missing one.
+- **Review:** PASS in round 2. Round 1: step 3 on the home page said to click **Create ticket** before it mentioned the extra field, which can't be filled in afterwards.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the agent: the new test only sees `<img src="...">` with `src` first (`scripts/site.test.mjs:121`). Every page writes it that way today.
+  - Not settled: comments added by uSupport Automate, or by a site's own code, send no email. `docs/features/comment.md:15` and `docs/features/settings.md:79` read as if every comment does.
+- **For later tasks:** T9: the 17.1.0 draft also edits `docs/features/settings.md`, right below the new picture. It's made after this is merged, so there's no conflict.
+- **Nits:**
+  - `index.md:42`: the picture of the extra field shows an empty title, so its **Create ticket** button is grey. The test could fill in title and summary first.
