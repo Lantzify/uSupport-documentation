@@ -92,3 +92,19 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Shortcuts kept:** none
 - **Edge cases left:** none
 - **Nits:** none
+
+## T7: All ten pictures are taken, and the docs pages use them
+
+**Not done yet.** The first part, the picture tests, is built and reviewed. The pictures themselves and the pages wait for a run on GitHub.
+
+- **Built:** the other nine tests in `screenshots/`, with made-up sample tickets. Every test saves the login when it's done.
+- **Tests:** nine picture tests, run on Windows against uSupport 17.1.0, each run on a fresh database. A second run replaces nothing, a changed word replaces only that screen's picture, and with one broken screen the other nine still come.
+- **Review:** PASS in round 2. Round 1: no test saved the login, so Umbraco cancelled it during the run.
+- **Shortcuts kept:** none new. The login's three tries from T2 were needed once in the reviewer's first seven full runs.
+- **Edge cases left:**
+  - By the agent: if the browser itself crashes in the middle of a test, the login isn't saved, and the next test may have to log in again.
+- **For the second part:**
+  - `index.md` and `docs/features/ticketType.md` describe a separate step for the extra field. In 17.1.0 it's in the same dialog as the title and summary.
+  - `docs/features/settings.md` has no picture today.
+  - `assets/ticket-history.png` keeps its name, and the run replaces the old picture.
+- **Nits:** none

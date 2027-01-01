@@ -386,3 +386,38 @@
 - **Why:** It's true for 2.4.1, and the next sentence says Umbraco 13. The pages are a frozen copy.
 - **Dropped:** Rewording it, since "current" means v17 in the notice above it.
 - **Evidence:** `SPEC.md` R13, T6's first review
+
+## 2027-01-01: T7 is committed in two parts
+
+- **Decided by:** agent
+- **Why:** The real pictures come from a run on GitHub, and that run needs the picture tests pushed first. T7 stays unticked until the pages use the pictures.
+- **Dropped:** Holding the tests back until everything in T7 is done, which can't work: the run couldn't take the pictures.
+- **Evidence:** `PLAN.md`, T7
+
+## 2027-01-01: Every picture test saves the login, also when it fails
+
+- **Decided by:** agent
+- **Why:** Umbraco cancels a login that's used again after about 30 seconds. On a slow machine, pictures were lost.
+- **Dropped:** Letting each test log in again, which takes up to twice as long. A retry, which hides the cause.
+- **Evidence:** `screenshots/shots.spec.ts:36`. Slowed down without the save: 27 tokens revoked and two pictures lost. With it: none.
+
+## 2027-01-01: The picture of the extra field shows it in the same dialog as the title
+
+- **Decided by:** agent
+- **Why:** In v17 there's no separate step for it. The field is under the title and summary, and the picture shows it empty, like the old one did.
+- **Dropped:** A picture of a separate step, which doesn't exist any more. `index.md` and `docs/features/ticketType.md` still describe one, and are corrected with the pictures.
+- **Evidence:** uSupport 17.1.0's demo site, `create-ticket-field`
+
+## 2027-01-01: Dialogs are photographed without the page behind them
+
+- **Decided by:** agent
+- **Why:** The dashboard showed in the corners of the dialog pictures, so a change there would have replaced them too.
+- **Dropped:** Pictures of the whole window, where the dialog is small.
+- **Evidence:** `screenshots/shots.spec.ts`, `shootDialog`
+
+## 2027-01-01: The sample tickets and names are made up for the docs
+
+- **Decided by:** agent
+- **Why:** uSupport's own test data says "Test ticket" and "Admin". The pictures also go on the README and the Marketplace.
+- **Dropped:** Reusing the test data.
+- **Evidence:** `screenshots/tickets.ts`, `screenshots/docs.config.ts`

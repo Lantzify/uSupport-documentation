@@ -20,7 +20,13 @@ export default defineConfig({
   snapshotPathTemplate: `${process.env.PICTURES}/{arg}{ext}`,
   expect: { timeout: 30_000 },
   // never reuse: every run must get its own site on the fresh database
-  webServer: { ...(base.webServer as object), cwd: path.join(__dirname, '..'), reuseExistingServer: false } as typeof base.webServer,
+  webServer: {
+    ...(base.webServer as object),
+    cwd: path.join(__dirname, '..'),
+    reuseExistingServer: false,
+    // the name on every ticket and comment in the pictures
+    env: { Umbraco__CMS__Unattended__UnattendedUserName: 'Emma Larsen' },
+  } as typeof base.webServer,
   projects: [
     { name: 'admin-setup', testMatch: 'tests/admin/admin.setup.ts', retries: 2 },
     { name: 'seed', testMatch: 'docs/seed.setup.ts', dependencies: ['admin-setup'], use },

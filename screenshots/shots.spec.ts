@@ -1,5 +1,9 @@
+import fs from 'fs';
+import path from 'path';
 import { expect, Page, test } from '@playwright/test';
-import { TICKETS } from '../tests/helpers';
+import { ADMIN_STATE } from '../playwright.config';
+import { TICKETS_OVERVIEW } from '../tests/helpers';
+import { TICKETS } from './tickets';
 
 const DATE = '2026-01-15T10:30:00';
 const IDS: Record<string, string> = {
@@ -28,18 +32,128 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const activeCell = (page: Page, name: string) =>
-  page.locator('usupport-tickets-table[list="active"]').getByRole('cell', { name });
+// A test can renew the login, and Umbraco revokes it if the next test starts with the old one
+test.afterEach(async ({ page }) => {
+  await page.context().storageState({ path: ADMIN_STATE });
+});
+
+const tickets = (page: Page, list: 'active' | 'resolved') => page.locator(`usupport-tickets-table[list="${list}"]`);
 
 async function openDashboard(page: Page) {
   await page.goto('/umbraco/section/content');
   await page.getByRole('tab', { name: 'Support', exact: true }).click();
-  await expect(activeCell(page, TICKETS.pageError.title)).toBeVisible();
-  await expect(page.locator('usupport-tickets-table[list="resolved"]').getByRole('cell', { name: TICKETS.systemError.title })).toBeVisible();
+  await expect(tickets(page, 'active').getByRole('cell', { name: TICKETS.pageError.title })).toBeVisible();
+  await expect(tickets(page, 'resolved').getByRole('cell', { name: TICKETS.systemError.title })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Home' })).toBeVisible(); // content tree loaded
+  await expect(page.locator('usupport-tickets-table umb-icon svg')).toHaveCount(3);
 }
 
 test('dashboard', async ({ page }) => {
   await openDashboard(page);
   await expect(page).toHaveScreenshot('dashboard.png');
+});
+
+const createDialog = (page: Page) => page.locator('usupport-create-ticket-modal uui-dialog-layout');
+
+// The page behind shows at a dialog's edges, so a change there would replace the dialog pictures too
+async function shootDialog(page: Page, name: string) {
+  for (const behind of ['umb-backoffice-header', 'umb-backoffice-main']) {
+    await page.locator(behind).evaluate((e) => (e.style.visibility = 'hidden'));
+  }
+  await page.mouse.move(0, 0);
+  await expect(createDialog(page)).toHaveScreenshot(name);
+}
+
+async function openCreateTicket(page: Page) {
+  await openDashboard(page);
+  await page.getByRole('button', { name: 'Create ticket' }).click();
+  // the icons load after the names
+  await expect(createDialog(page).locator('umb-icon svg')).toHaveCount(3);
+}
+
+test('create ticket, type', async ({ page }) => {
+  await openCreateTicket(page);
+  await shootDialog(page, 'create-ticket-type.png');
+});
+
+test('create ticket, extra field', async ({ page }) => {
+  await openCreateTicket(page);
+  await createDialog(page).getByRole('button', { name: TICKETS.pageError.type }).click();
+  await expect(createDialog(page).getByRole('textbox', { name: 'Summary' })).toBeVisible(); // loads late
+  await expect(createDialog(page).getByRole('button', { name: 'Choose' })).toBeVisible();
+  await shootDialog(page, 'create-ticket-field.png');
+});
+
+test('create ticket, details', async ({ page }) => {
+  const t = TICKETS.generalQuestion;
+  await openCreateTicket(page);
+  await createDialog(page).getByRole('button', { name: t.type }).click();
+  await createDialog(page).getByRole('textbox', { name: 'Title' }).fill(t.title);
+  await createDialog(page).getByRole('textbox', { name: 'Summary' }).fill(t.summary);
+  await expect(createDialog(page).getByRole('button', { name: 'Create ticket' })).toBeEnabled();
+  await createDialog(page).click({ position: { x: 5, y: 5 } }); // or the editor keeps its focus border
+  await shootDialog(page, 'create-ticket-details.png');
+});
+
+// The menu's arrows come after its names
+async function openSupport(page: Page, url: string) {
+  await page.goto(url);
+  await expect(page.getByRole('button', { name: /^Expand child items for Ticket/ })).toHaveCount(2);
+}
+
+async function openTicket(page: Page, list: 'active' | 'resolved', title: string) {
+  await openSupport(page, TICKETS_OVERVIEW);
+  await tickets(page, list).getByRole('cell', { name: title }).click();
+  await expect(page.getByTestId('workspace:usupport-ticket').getByLabel('Type')).toBeVisible();
+  await expect(page.locator('uui-ref-node umb-icon svg')).toBeVisible();
+}
+
+test('ticket editor', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1500 }); // the workspace scrolls inside, fullPage doesn't reach the comments
+  await openTicket(page, 'active', TICKETS.generalQuestion.title);
+  await expect(page.locator('usupport-comments .comment')).toBeVisible();
+  await expect(page.locator('usupport-comments').getByRole('textbox')).toBeVisible();
+  await expect(page).toHaveScreenshot('ticket-editor.png');
+});
+
+test('ticket history', async ({ page }) => {
+  await openTicket(page, 'resolved', TICKETS.systemError.title);
+  await page.getByRole('tab', { name: 'History' }).click();
+  await expect(page.locator('umb-history-item')).toHaveCount(4);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('ticket-history.png');
+});
+
+test('ticket types', async ({ page }) => {
+  await openSupport(page, '/umbraco/section/usupport/workspace/usupport-ticket-type-root/');
+  await expect(page.locator('uui-table-row umb-icon svg')).toHaveCount(3);
+  await expect(page).toHaveScreenshot('ticket-types.png');
+});
+
+test('ticket statuses', async ({ page }) => {
+  await openSupport(page, '/umbraco/section/usupport/workspace/usupport-ticket-status-root/');
+  await expect(page.locator('uui-table-row')).toHaveCount(4);
+  await expect(page).toHaveScreenshot('ticket-statuses.png');
+});
+
+test('settings', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1300 }); // all the fields and Save, without scrolling
+  await openSupport(page, '/umbraco/section/usupport/workspace/usupport-settings');
+  await expect(page.getByRole('textbox', { name: 'Support email' })).toHaveValue('support@example.com');
+  await expect(page).toHaveScreenshot('settings.png');
+});
+
+// The demo site saves its emails as files
+test('new ticket email', async ({ page }) => {
+  const pickup = path.join(__dirname, '../../uSupport.Web/umbraco/Data/TEMP/MailPickup');
+  const matches = fs.readdirSync(pickup)
+    .map((file) => fs.readFileSync(path.join(pickup, file), 'utf8').replace(/^[\s\S]*?\r?\n\r?\n/, ''))
+    .filter((body) => body.includes('New Support Ticket') && body.includes(TICKETS.generalQuestion.title));
+  expect(matches).toHaveLength(1);
+  const html = matches[0]
+    .replace(/[A-Z]{3}-[A-Z]{4}-\d{3}/g, IDS[TICKETS.generalQuestion.title])
+    .replace(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/g, '2026-01-15 10:30');
+  await page.setViewportSize({ width: 700, height: 600 });
+  await page.setContent(`<meta charset="utf-8"><body style="margin:0">${html}</body>`);
+  await expect(page).toHaveScreenshot('new-ticket-email.png', { fullPage: true });
 });
