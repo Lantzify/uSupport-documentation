@@ -20,7 +20,7 @@ nav_order: 8
 ## 17.0.0
 
 {: .warning }
-If you copied the email templates to `/Views/Partials/uSupport/Emails/` or set custom template paths in the settings, start again from the new templates when you upgrade from 2.x ([download](https://github.com/Lantzify/uSupport/raw/refs/heads/main/assets/email-templates.zip)). Old templates fail to compile, and the error is only written to the log, so emails stop without a visible error.
+If you copied the email templates to `/Views/Partials/uSupport/Emails/` or set custom template paths in the settings, start again from the new templates when you upgrade from 2.x ([download](https://github.com/Lantzify/uSupport/raw/refs/heads/v17/main/assets/email-templates.zip)). Old templates fail to compile, and the error is only written to the log, so emails stop without a visible error.
 
 Added
 {: .label .label-purple }
