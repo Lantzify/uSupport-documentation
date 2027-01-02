@@ -54,7 +54,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: from a throwaway branch, one run each with a picture test that can't pass, a wrong Claude login, a page that breaks the build, and a renamed page. Each opens a draft that names what's missing, says it's a test and can't be merged. Start a run while a draft is open: the draft doesn't change. Close them all without merging.\
   Depends on: T4, T5, T7.
 
-- [ ] **T9: The docs match 17.1.0, through real drafts**\
+- [x] **T9: The docs match 17.1.0, through real drafts**\
   Proves: S1 AC3; S2 AC8, AC9; S7 AC1, AC2, AC3.\
   Builds: no new code. The changes in the drafts for 17.0.1 and 17.1.0.\
   Try it: you merge T3 to T8 to `main`. Run for 17.0.1, review and merge, then the same for 17.1.0. Each draft is open within an hour, and the live site only changes when you merge.\

@@ -187,3 +187,22 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **Nits:**
   - `scripts/release-content.test.mjs:29`: every address the tests expect as a link starts with `https` and ends in a digit. Add lines with `http://a.b/page`, `See https://a.b/` and `See https://a.b/å` as links, and `See https://a.b/c ` with a space after it left alone.
   - `scripts/release-content.mjs:63`: the second half of the comment repeats the code.
+
+## T9: The docs match 17.1.0, through real drafts
+
+| Release | Run | Draft | Result |
+|---|---|---|---|
+| 17.0.1 | 53269556172, from `main` | #10 | red as expected: the new ticket email couldn't be taken, and the draft says so. Merged with four edits on top |
+| 17.1.0 | 53292860203, from `main` | #11 | green, nothing missing, no picture changed. Merged as it was |
+
+- **Result:** each draft was open within ten minutes, and the live site only changed when the user merged. The live changelog has 17.0.1 and 17.1.0, `TrySendEmail` is in its listing, and `EmailSentNotification` is on the *Extending* page.
+- **Review:** PASS for 17.1.0: every new sentence is true in the code at that tag, and all 13 listings equal the source. 17.0.1 was checked against the code without a reviewer.
+- **Edits on top of 17.0.1:** clickable addresses, sites without a default status, `@Model.Type?.Name` in custom templates, and the download link in the 17.0.0 warning, which gave the Umbraco 13 templates.
+
+## Found on the way
+
+Outside the plan. For the user to go through when the last task is done.
+
+- Sentences on five pages that are wrong or missing, most from before 17.1.0. Written and checked, but not in #11.
+- uSupport: the email template download gives v17 sites the Umbraco 13 templates (Lantzify/uSupport#80).
+- uSupport: on a site that only sends email through its own `SendEmailNotification` handler, the backoffice says an email was sent when it wasn't. `CanSendRequiredEmail()` is true, but the email goes out with `enableNotification: false` (`Services/uSupportSettingsService.cs:86`, `:125` at 17.1.0). Read in the code, not tried. No issue yet.
