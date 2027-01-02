@@ -26,7 +26,7 @@ The package is built around a simple idea: keep the issue, its status, its comme
 ## How to create a ticket
 
 **Step 1**. Open the dashboard in the Content section and click **Create ticket**.
-<img src="/uSupport-documentation/assets/dashboard.png" alt="The Support dashboard with the Create ticket button">
+<img src="/uSupport-documentation/assets/create-ticket-button.png" alt="The Create ticket button on the Support dashboard">
 
 ---
 
@@ -36,12 +36,12 @@ The package is built around a simple idea: keep the issue, its status, its comme
 ---
 
 **Step 3**. Enter a title and summary.
-<img src="/uSupport-documentation/assets/create-ticket-details.png" alt="A filled in title and summary">
 
 If the selected ticket type includes an Umbraco property, such as the default `Page error` type, fill in its extra field too. It's in the same dialog, under the title and summary.
 <img src="/uSupport-documentation/assets/create-ticket-field.png" alt="The Page field under the title and summary">
 
 Click **Create ticket**. uSupport generates an external ticket ID automatically.
+<img src="/uSupport-documentation/assets/create-ticket-details.png" alt="The Create ticket button under a filled in title and summary">
 
 ---
 

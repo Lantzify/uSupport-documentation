@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { ADMIN_STATE } from '../playwright.config';
 import { TICKETS_OVERVIEW } from '../tests/helpers';
 import { TICKETS } from './tickets';
@@ -55,6 +55,25 @@ test('dashboard', async ({ page }) => {
   await expect(page).toHaveScreenshot('dashboard.png');
 });
 
+// A popover, since nothing else is drawn on top of an open dialog
+async function circle(target: Locator) {
+  await target.evaluate((e) => {
+    const { x, y, width, height } = e.getBoundingClientRect();
+    const mark = document.createElement('div');
+    mark.popover = 'manual';
+    mark.style.cssText = `inset: auto; left: ${x + width / 2 - 24}px; top: ${y + height / 2 - 24}px; width: 48px; height: 48px;
+      box-sizing: border-box; margin: 0; padding: 0; border: 2px solid #f79b4b; border-radius: 50%; background: #f79b4b66`;
+    document.body.append(mark);
+    mark.showPopover();
+  });
+}
+
+test('create-ticket-button', async ({ page }) => {
+  await openDashboard(page);
+  await circle(page.getByRole('button', { name: 'Create ticket' }));
+  await expect(page).toHaveScreenshot('create-ticket-button.png', { clip: { x: 0, y: 0, width: 884, height: 510 } });
+});
+
 const createDialog = (page: Page) => page.locator('usupport-create-ticket-modal uui-dialog-layout');
 
 // The page behind shows at a dialog's edges, so a change there would replace the dialog pictures too
@@ -75,6 +94,7 @@ async function openCreateTicket(page: Page) {
 
 test('create-ticket-type', async ({ page }) => {
   await openCreateTicket(page);
+  await circle(createDialog(page).getByRole('button', { name: TICKETS.generalQuestion.type }));
   await shootDialog(page, 'create-ticket-type.png');
 });
 
@@ -82,7 +102,9 @@ test('create-ticket-field', async ({ page }) => {
   await openCreateTicket(page);
   await createDialog(page).getByRole('button', { name: TICKETS.pageError.type }).click();
   await expect(createDialog(page).getByRole('textbox', { name: 'Summary' })).toBeVisible(); // loads late
-  await expect(createDialog(page).getByRole('button', { name: 'Choose' })).toBeVisible();
+  const choose = createDialog(page).getByRole('button', { name: 'Choose' });
+  await expect(choose).toBeVisible();
+  await circle(choose);
   await shootDialog(page, 'create-ticket-field.png');
 });
 
@@ -94,6 +116,7 @@ test('create-ticket-details', async ({ page }) => {
   await createDialog(page).getByRole('textbox', { name: 'Summary' }).fill(t.summary);
   await expect(createDialog(page).getByRole('button', { name: 'Create ticket' })).toBeEnabled();
   await createDialog(page).click({ position: { x: 5, y: 5 } }); // or the editor keeps its focus border
+  await circle(createDialog(page).getByRole('button', { name: 'Create ticket' }));
   await shootDialog(page, 'create-ticket-details.png');
 });
 

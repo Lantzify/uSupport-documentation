@@ -12,6 +12,8 @@ Tickets are the core record in uSupport. A ticket stores the request itself, its
 
 Editors create tickets from the Content dashboard. Support staff then manage them from the `uSupport` section, where tickets can be updated, commented on, and resolved.
 
+<img src="/uSupport-documentation/assets/dashboard.png" alt="The Support dashboard with the active and resolved tickets">
+
 The support UI separates tickets into active and resolved lists. Both lists are paged, searchable, and sortable. Search matches the ticket title, summary, and external ticket ID.
 
 ## Ticket data

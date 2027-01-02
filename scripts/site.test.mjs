@@ -113,14 +113,14 @@ test('S6 AC9: the check names a page or heading address that has disappeared', t
   assert.deepEqual(broken(copy), ['/docs/changelog/', '/docs/changelog/#1700', '/docs/features/ticket/', '/docs/references/tables/#usupporttypebase']);
 });
 
-test('S5 AC1: the docs show all ten pictures, and no page outside 2.x points to a missing one', () => {
+test('S5 AC1: the docs show all the pictures, and no page outside 2.x points to a missing one', () => {
   const spec = readFileSync(new URL('../screenshots/shots.spec.ts', import.meta.url), 'utf8');
   const taken = [...spec.matchAll(/'([\w-]+\.png)'/g)].map(([, name]) => `${base}/assets/${name}`);
   const files = readdirSync(site, { recursive: true }).map(file => file.replaceAll('\\', '/'));
   const shown = files.filter(file => file.endsWith('.html') && !file.startsWith('docs/2.x/'))
     .flatMap(file => [...readFileSync(join(site, file), 'utf8').matchAll(/<img src="([^"]*)"/g)].map(([, src]) => src));
 
-  assert.equal(taken.length, 10);
+  assert.equal(taken.length, 11);
   assert.deepEqual(taken.filter(src => !shown.includes(src)), [], 'not shown on a page');
   assert.deepEqual(shown.filter(src => !files.includes(src.slice(base.length + 1))), [], 'missing');
 });
