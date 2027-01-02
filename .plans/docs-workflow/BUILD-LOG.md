@@ -144,8 +144,6 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ## T8: A draft with a failed part still comes, and a second run leaves an open draft alone
 
-**Not ticked yet.** It's built and reviewed. What's left is four tests on GitHub, where parts fail on purpose.
-
 - **Built:** in `draft-docs.yml`, a first job that stops the run when the draft exists, and a second look in the draft job. A failed part no longer stops the draft: *Missing* names it, and the last step turns the run red. `scripts/site.test.mjs` runs on the built site. When Claude fails, its page edits are put back and the log says why. `release-content.mjs` copies the changelog and the listings in two separate steps. The picture tests list the pictures they took. Added after the review, for the user: a run from another branch than `main` opens its pull request as a draft on GitHub that says it's a test (S2 AC16).
 - **Tests:** 30 new, 85 in all. They run the workflow's own lines with bash, with a stand-in for GitHub. The picture tests were run against uSupport 17.1.0, once with everything working and once with one broken screen.
 - **Review:** PASS in round 3, and PASS in round 1 for S2 AC16.
@@ -160,3 +158,18 @@ What each task built and how its review went, newest last. A task's commit has i
   - By the agent: on Windows the script's tests need Git Bash. From PowerShell, five of them fail.
 - **Nits:**
   - `scripts/release-content.test.mjs:972`: comparing with `refs/heads/main*` instead of the exact name gets past the tests. Add `refs/heads/main-test` and `refs/heads/not-main` to the list.
+
+### The tests on GitHub
+
+From temporary branches off `0369657`, all deleted again. Pull requests #6, #7 and #8 were drafts on GitHub called "Test: ...", and are closed without merging.
+
+| Test | Run | Result |
+|---|---|---|
+| Nothing broken, started twice at once | 53262003592, 53262003495 | one made #7 with no *Missing*, the other stopped: there's already a draft |
+| A new run while #7 is open and edited | 53262557362 | green in 8 seconds, nothing done, the edit is still there |
+| A broken picture and a renamed page | 53262622021 | #8 names both, and no other picture changed |
+| *Re-run failed jobs* on that run | the same, attempt 2 | red, #8 is unchanged |
+| A wrong login and a page that breaks the build, for 17.0.1 | 53262003791 | #6 names both, and the log says what to do about the login |
+
+- **Not tried on GitHub:** the time limits, and a pull request that can't be opened after the push.
+- **For T9:** the 17.0.1 draft says that the new ticket email couldn't be taken, and its run is red. The demo site at 17.0.1 doesn't make the folder for test emails. 17.1.0's does. The other nine pictures are the same in both versions.
