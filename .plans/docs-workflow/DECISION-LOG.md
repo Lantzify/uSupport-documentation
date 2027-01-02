@@ -631,3 +631,10 @@
 - **Why:** The last review suggested moving the draft's text to its own file, and gathering what differs per package in one place. Both only move code that works, and the diff is already big.
 - **Dropped:** Doing it now. Worth it when a fourth package comes, or the next time the draft's text changes a lot.
 - **Evidence:** `BUILD-LOG.md`, the last review
+
+## 2027-01-02: The four name patterns for the tests stay as they are in `CLAUDE.md`
+
+- **Decided by:** agent
+- **Why:** They cover all 121 tests today, and the stories stop at S7. CI runs the whole file, so a test that no pattern matches still runs before a merge.
+- **Dropped:** A last pattern that takes everything the others don't. It's harder to read, and nothing needs it yet.
+- **Evidence:** 121 of 121 ran in the four parts on 2027-01-02, `CLAUDE.md:22`, `.github/workflows/ci.yml`

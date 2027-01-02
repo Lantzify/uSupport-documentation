@@ -269,6 +269,15 @@ Everything from T1 to T13 together, after all were built.
   - A fourth package has to be added in five places: twice in `draft-docs.yml` besides its list of choices, in `release-content.mjs` and in the prompt.
 - **Nits:** only T7's is left, the grey **Create ticket** button in `assets/create-ticket-field.png`. It needs a new picture, so it's for the next time the pictures are taken anyway.
 
+## After the last review: how to run the script's tests on Windows
+
+- **Built:** two lines in `CLAUDE.md` about running the script's tests in four parts side by side. You said yes to them on 2027-01-02.
+- **Tests:** none new, it's a text. The four parts were run the way it says: 121 of 121 passed in 37 seconds, against about 95 seconds added up.
+- **Review:** PASS in round 1.
+- **Shortcuts kept:** none
+- **Edge cases left,** by the agent: a later test named `S8` or higher, or without an `S` or `R`, is in none of the four parts. CI still runs it.
+- **Nits:** "take minutes" is a bit much, since the parts add up to about a minute and a half. Left, as it's the wording you approved.
+
 ## Found on the way
 
 Outside the plan. For the user to go through when the last task is done.
