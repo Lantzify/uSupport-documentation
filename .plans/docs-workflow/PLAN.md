@@ -49,7 +49,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Depends on: T2, T6.
 
 - [x] **T8: A draft with a failed part still comes, and a second run leaves an open draft alone**\
-  Proves: S1 AC6; S2 AC7, AC10, AC11, AC12, AC15, AC16.\
+  Proves: S1 AC6; S2 AC7, AC10, AC11, AC12, AC15, AC16, AC17, AC18.\
   Builds: in `draft-docs.yml`, the stop when `draft/<package>-<tag>` exists, `scripts/site.test.mjs` run on the built site, and a *Missing* line for each part that fails: pictures, changelog, listings, page edits, the site build and the checks of the built site. A run from another branch than `main` opens its pull request as a draft on GitHub that says it's a test.\
   Try it: from a throwaway branch, one run each with a picture test that can't pass, a wrong Claude login, a page that breaks the build, and a renamed page. Each opens a draft that names what's missing, says it's a test and can't be merged. Start a run while a draft is open: the draft doesn't change. Close them all without merging.\
   Depends on: T4, T5, T7.
@@ -66,13 +66,13 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: you create the GitHub access key and store it in uSupport. Your next real release opens a draft. For AC7 and AC8, the reviewer checks that nothing waits for the job and that its error isn't hidden. Stays unticked until that release.\
   Depends on: T9.
 
-- [ ] **T11: The README and the Marketplace listing show the docs pictures**\
+- [x] **T11: The README and the Marketplace listing show the docs pictures**\
   Proves: S5 AC4, AC5, AC6.\
   Builds: the picture links in uSupport's `README.md` (`readme-write`) and `umbraco-marketplace.json` point to `assets/` on the docs repo's `main`. The eight old screenshots in uSupport's `assets/` are deleted. The logo and `email-templates.zip` stay.\
   Try it: open the README on GitHub, and the listing once the Marketplace has picked up the change. Every picture loads, from the docs repo.\
   Depends on: T9.
 
-- [ ] **T12: A run by hand for uSync or Automate opens a draft with its changelog entry**\
+- [x] **T12: A run by hand for uSync or Automate opens a draft with its changelog entry**\
   Proves: S3 AC4.\
   Builds: *Changelog* at the bottom of `docs/usupportusync.md` and `docs/usupportautomate.md`. `release-content.mjs` adds their entries there, with a test, and `draft-docs.yml` skips pictures and listings for them.\
   Try it: the script's tests, then a run for uSync 17.0.0, which has no notes, and one for the latest Automate release.\

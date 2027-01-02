@@ -12,3 +12,7 @@ Useful links:
 
 * [Umbraco Marketplace](https://marketplace.umbraco.com/package/usupport.usync)
 * [GitHub repository](https://github.com/Lantzify/uSupport-uSync)
+
+## Changelog
+
+Every release is listed [on GitHub](https://github.com/Lantzify/uSupport-uSync/releases).

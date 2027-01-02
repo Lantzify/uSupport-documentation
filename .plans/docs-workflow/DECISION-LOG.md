@@ -519,3 +519,122 @@
 - **Why:** GitHub's automatic notes write every address that way, and so does every plain address in uSupport's releases so far. Everything else stays as it was.
 - **Dropped:** Linking every address anywhere in the notes. It took 33 lines of patterns, broke tables without spaces, pictures with `>` in their text and lists with a stray backtick, and took minutes on a hostile text. A small kramdown plugin, which the reviewer tried and which worked: it would be the repo's first Ruby code, for the same result on these notes.
 - **Evidence:** `scripts/release-content.mjs:64`, pull request #10
+
+## 2027-01-02: The access key may do more than start workflows
+
+- **Decided by:** user
+- **Why:** GitHub has no narrower key. Starting a workflow needs *Actions: Read and write*, which also stops, re-runs and deletes runs and turns workflows on and off. If it leaks, an older version of the docs site could probably be put back online until the next deploy. It can't change files or merge.
+- **Dropped:** No key, which means starting every draft by hand. `repository_dispatch`, which needs a key that can push code.
+- **Evidence:** GitHub docs, "Permissions required for fine-grained personal access tokens". `ARCHITECTURE.md`, Keys
+
+## 2027-01-02: T10 is built in a separate copy of uSupport
+
+- **Decided by:** user
+- **Why:** Another build was going on in the user's own uSupport folder.
+- **Dropped:** A worktree in that folder, where the two builds could get in each other's way.
+- **Evidence:** the clone `uSupport-docs-workflow`, branch `feature/docs-workflow` off `v17/dev`
+
+## 2027-01-02: The key is called DOCS_WORKFLOW_TOKEN in every package repo
+
+- **Decided by:** agent
+- **Why:** The name says what it opens, and the job T13 copies can keep it as it is.
+- **Dropped:** A name per package, for one and the same key.
+- **Evidence:** uSupport `.github/workflows/main.yml:63`
+
+## 2027-01-02: A prerelease gets a draft too
+
+- **Decided by:** agent
+- **Why:** R1 says every release, and a prerelease goes to NuGet the same way. A draft nobody wants can be closed.
+- **Dropped:** Skipping prereleases, which is one more condition that could keep a real release from getting its draft.
+- **Evidence:** uSupport `.github/workflows/main.yml:2-5`. GitHub docs, "Events that trigger workflows", release
+
+## 2027-01-02: The README and the Marketplace listing show all ten pictures
+
+- **Decided by:** agent
+- **Why:** The spec says the docs, the README and the listing show the same files. Both had eight before.
+- **Dropped:** Keeping eight, with one picture of creating a ticket instead of three.
+- **Evidence:** `SPEC.md`, *The pictures*. uSupport commit `2a0a651`, `README.md:33-42`
+
+## 2027-01-02: The filled-in ticket comes before the one with an extra field
+
+- **Decided by:** agent
+- **Why:** The docs' front page shows them in that order. The other way round, a reader sees an empty form with an extra field first, and then a filled-in form where the field is gone.
+- **Dropped:** The order in `SPEC.md`, which is a list of the pictures and not a rule about their order.
+- **Evidence:** docs `index.md`, steps 2 and 3. uSupport `README.md:35-36`
+
+## 2027-01-02: uSupport's v17/main is merged into the build's branch
+
+- **Decided by:** agent
+- **Why:** `v17/main` had the commit "Updated readme", which `v17/dev` didn't. It changes the same lines as T11, so merging the branch would have given a conflict.
+- **Dropped:** Starting T11 from `v17/dev` and leaving the conflict to whoever merges.
+- **Evidence:** uSupport commits `715d33c` and `eff4e89`
+
+## 2027-01-02: For uSync and Automate, Claude names the new types that no page shows
+
+- **Decided by:** agent
+- **Why:** The script looks for class names, and the Automate page describes triggers by their names in the backoffice, like "Ticket Created". The script would name every new trigger, also one the page describes. Claude can miss one, so this is less certain than the script is for uSupport.
+- **Dropped:** Running the script's check for them. Leaving the types out, as the first version did while the prompt still said a script lists them.
+- **Evidence:** `scripts/draft-prompt.md:18`, `.github/workflows/draft-docs.yml:206`, T12's first review. None of Automate's 20 public class names is on its page
+
+## 2027-01-02: Until the first entry, Changelog says that every release is on GitHub
+
+- **Decided by:** agent
+- **Why:** The heading goes live before the first entry does, and older releases aren't on the page. The line stays above the entries later.
+- **Dropped:** An empty heading. A heading that the script adds with the first entry, as the plan has it on the pages.
+- **Evidence:** `docs/usupportusync.md:16`, `docs/usupportautomate.md:50`
+
+## 2027-01-02: The changelogs are put back after Claude's edits, in every run
+
+- **Decided by:** agent
+- **Why:** An instruction to Claude isn't a guarantee. What it writes under *Changelog* is dropped without a word in the draft. If it removes or renames the heading, the whole page goes back to how it was.
+- **Dropped:** Only telling Claude to leave them alone. Closing the two pages to Claude, as they have more than the changelog.
+- **Evidence:** `.github/workflows/draft-docs.yml:235`, `:261`, test "S3 AC4: Claude's changes under Changelog are undone, and the rest of the page stays"
+
+## 2027-01-02: A second Changelog heading higher on a package page can cost the page its text
+
+- **Decided by:** user
+- **Why:** It takes a very odd answer from Claude, or a release text written to trick it. The pull request's changes show the removed lines.
+- **Dropped:** Putting the whole page back unless it has exactly one such heading, which the reviewer suggested.
+- **Evidence:** `scripts/release-content.mjs:340-343`, T12's first review
+
+## 2027-01-02: T13 is built in separate copies of uSync and Automate
+
+- **Decided by:** user
+- **Why:** The user's own folders stay as they are, like with uSupport for T10 and T11.
+- **Dropped:** A branch in the user's own folders, which mixes with anything open there.
+- **Evidence:** the clones `uSupport-uSync-docs-workflow` off `v17/main` and `uSupport-Automate-docs-workflow` off `master`, both on `feature/docs-workflow`
+
+## 2027-01-02: The uSync and Automate changelogs get every v17 release that exists
+
+- **Decided by:** user
+- **Why:** Readers see the whole v17 history, not only a link to GitHub.
+- **Dropped:** Only the latest release of each. Leaving both empty until the next release. uSync's 1.x releases weren't in the question, and stay on GitHub only.
+- **Evidence:** four runs by hand from `main` once T12 is there: uSync 17.0.0, and Automate 17.0.0, 17.0.1 and 17.1.0, one at a time per page
+
+## 2027-01-02: A draft for an older release leaves the code listings and pictures alone
+
+- **Decided by:** user
+- **Why:** The docs show the newest version. A draft for 17.1.1 after 18.0.0 would put the listings and pictures back to the older one, and merging it would take away what 18.0.0 added.
+- **Dropped:** Only a warning under *Please check*, which leaves undoing those files to the user. Leaving it, where the user has to spot it among the changed files.
+- **Evidence:** the last review ran the script for 17.0.1 on today's docs: seven listings went back, and the draft said nothing. R17, S2 AC17 and AC18
+
+## 2027-01-02: For an older release, new types are still named, and a prerelease counts as newer
+
+- **Decided by:** agent
+- **Why:** A type that's new in 17.1.1 and on no page is worth knowing about, also when 18.0.0 is out. And "newer" follows the same order that places the changelog entry, so 18.0.0-beta.1 is newer than 17.2.0.
+- **Dropped:** A second way to compare versions, which skips prereleases. It's only needed if a prerelease is merged into the docs, and the draft says what it left alone.
+- **Evidence:** `scripts/release-content.mjs:30`, `isOlder`
+
+## 2027-01-02: The script and the facts about a package stay where they are
+
+- **Decided by:** agent
+- **Why:** The last review suggested moving the draft's text to its own file, and gathering what differs per package in one place. Both only move code that works, and the diff is already big.
+- **Dropped:** Doing it now. Worth it when a fourth package comes, or the next time the draft's text changes a lot.
+- **Evidence:** `BUILD-LOG.md`, the last review
+
+## 2027-01-02: The four name patterns for the tests stay as they are in `CLAUDE.md`
+
+- **Decided by:** agent
+- **Why:** They cover all 121 tests today, and the stories stop at S7. CI runs the whole file, so a test that no pattern matches still runs before a merge.
+- **Dropped:** A last pattern that takes everything the others don't. It's harder to read, and nothing needs it yet.
+- **Evidence:** 121 of 121 ran in the four parts on 2027-01-02, `CLAUDE.md:22`, `.github/workflows/ci.yml`

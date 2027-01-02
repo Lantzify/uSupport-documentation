@@ -85,7 +85,7 @@ The package uses these settings in three different flows:
 
 If the email from **Save and send email** can't be sent, the ticket is still saved and the backoffice shows a warning. If the email about a new ticket or a comment can't be sent, only the log says so.
 
-Tickets and comments that your own code adds through the services don't send an email.
+Tickets and comments from uSupport Automate, or that your own code adds through the services, don't send an email.
 
 ## References
 - [IuSupportSettingsService](/uSupport-documentation/docs/references/services#iusupportsettingsservice)

@@ -11,13 +11,14 @@ You publish a release on GitHub, as today. The same day there's a draft pull req
 
 > **Docs for uSupport 17.1.0**
 >
-> ⚠️ **Missing:** no new picture of the History tab, the page didn't load. The old one is still in place. [See the log]
+> ⚠️ **Missing:**
+> - No new picture of the ticket history: it couldn't be taken, so the old one is still in place. [See the log]
 >
 > **What changed**
 > - **Changelog:** 17.1.0 added, copied from the GitHub release.
-> - **Code listings:** `IuSupportSettingsService` has `TrySendEmail`, `uSupportTicket` has `EmailSent`.
+> - **Code listings:** `IuSupportSettingsService`, `uSupportTicket` updated to the code in 17.1.0.
+> - **Pictures:** 1 changed: the ticket editor.
 > - **Extending:** added `EmailSentNotification`, because it's new in this release.
-> - **Pictures:** 1 of 10 changed, the ticket editor.
 >
 > **Please check**
 > - The release says a missing SMTP host now counts as a failed email. I added that to Settings, but the release doesn't say whether it also applies to comment emails.
@@ -30,6 +31,7 @@ You publish a release on GitHub, as today. The same day there's a draft pull req
 | Claude is sure about everything | leaves out *Please check* |
 | The release has no notes | says so under *Missing*. The changelog entry is the version and a link to the release |
 | No page needs changing | still comes, with the changelog entry |
+| The changelog already has a newer version | leaves the code listings and pictures alone, and says so under *Missing* |
 | The run was started from another branch than `main` | says it's a test instead of *Merging this puts it on the live site*, and can't be merged by mistake |
 
 ### Starting a draft by hand
@@ -69,6 +71,7 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 - **R14** The GitHub README and the Marketplace listing show the pictures in the docs repo, so they change when a draft is merged.
 - **R15** Every docs link that works today still works.
 - **R16** A run started from another branch than `main` is a test. Its pull request is marked as a draft on GitHub, so it can't be merged until someone marks it ready, and its title and text say it's a test.
+- **R17** When the changelog already has a newer version, a draft leaves the code listings and pictures alone, and says so under *Missing*.
 
 ## Targets
 - A draft is ready within an hour of publishing.
@@ -76,5 +79,5 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 
 ## Tested through
 - **The whole flow:** a run by hand for 17.0.1 and then 17.1.0. This also catches the docs up.
-- **R3 to R6:** unit tests of the script, with real release notes as input: 17.1.0 (headings), 17.0.1 (made by GitHub), uSync 17.0.0 (empty).
+- **R3 to R6, R17:** unit tests of the script, with real release notes as input: 17.1.0 (headings), 17.0.1 (made by GitHub), uSync 17.0.0 (empty).
 - **R15:** the site build, plus a check of today's page addresses against the built site, in CI and in the run that makes a draft.

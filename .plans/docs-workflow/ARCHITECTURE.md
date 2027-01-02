@@ -30,11 +30,14 @@ Publishing a release in a package repo starts one workflow in the docs repo. It 
 uSupport-documentation/
 ├── .github/workflows/
 │   ├── draft-docs.yml            new: makes the draft, started by a release or by hand
+│   ├── pages.yml                 changed: its actions no longer use Node 20
 │   └── ci.yml                    changed: runs the script's tests and checks today's page addresses
 ├── scripts/
 │   ├── release-content.mjs       new: changelog entry, code listings, list of new types no page shows
 │   ├── release-content.test.mjs  new: its tests
-│   └── draft-prompt.md           new: what Claude is asked to do
+│   ├── draft-prompt.md           new: what Claude is asked to do
+│   ├── site.test.mjs             new: checks the built site
+│   └── live-addresses.txt        new: today's page addresses
 ├── screenshots/                  new: Playwright config, sample tickets and one test per picture
 ├── _includes/usupport/           new: one trimmed C# listing per type
 ├── _config.yml                   changed: leaves scripts/ and screenshots/ out of the site
@@ -43,6 +46,8 @@ uSupport-documentation/
 ├── index.md, docs/features/      changed: use the new pictures
 ├── docs/2.x/                     new: nine frozen pages, not in search
 ├── docs/overview.md              changed: links to the 2.x pages
+├── docs/extending.md             changed: says when notifications are published
+├── docs/changelog.md             changed: new entries, and the email template warning in 17.0.0
 ├── docs/references/              changed: includes instead of pasted code
 ├── docs/usupportusync.md         changed: gets a changelog
 └── docs/usupportautomate.md      changed: gets a changelog
@@ -62,8 +67,8 @@ Not touched: the packages' own code, their NuGet readme (it has no pictures) and
 1. **Start.** A last job in the package's release workflow starts `draft-docs.yml` with the package and tag. It runs after NuGet, so a failure can't stop the release.
 2. **Stop if there's a draft.** If the branch `draft/<package>-<tag>` exists, the run ends.
 3. **Pictures, uSupport only.** A separate job builds the demo site at the tag, copies `screenshots/` in beside uSupport's browser tests to reuse their helpers, and compares with `assets/`. It has no keys.
-4. **Copy.** The script adds the changelog entry and rewrites the code listings.
-5. **Edit.** Claude gets the release notes and the code changes since the release before, and edits the affected pages. What it answers becomes *What changed* and *Please check*.
+4. **Copy.** The script adds the changelog entry and rewrites the code listings. When the changelog already has a newer version, it leaves the listings and pictures as they are, since the docs show the newest one.
+5. **Edit.** Claude gets the release notes and the code changes since the release before, and edits the affected pages. What it answers becomes *What changed* and *Please check*. For a uSupport release older than the docs, it's told to change only what is still true in the newer version.
 6. **Build** the site and check it, with today's page addresses.
 7. **Open the pull request**, with a *Missing* line for each part that failed. From another branch than `main` it's a test: marked as a draft on GitHub, so it can't be merged by mistake.
 
@@ -71,7 +76,7 @@ Not touched: the packages' own code, their NuGet readme (it has no pictures) and
 
 | Key | Stored in | Can do | Lasts |
 |---|---|---|---|
-| GitHub access key | the three package repos | start workflows in the docs repo, nothing else | as long as you choose |
+| GitHub access key | the three package repos | start, stop, re-run and delete workflow runs in the docs repo, and turn workflows on and off. It can't change files or merge | as long as you choose, but GitHub removes a key that hasn't been used for a year |
 | Claude login (`claude setup-token`) | the docs repo | use your Claude plan | one year |
 
 If the GitHub key expires, the package's release workflow shows an error, after NuGet is done. If the Claude login expires, drafts come without page edits and say so.
