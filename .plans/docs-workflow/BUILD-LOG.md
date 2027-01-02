@@ -203,6 +203,6 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 
 Outside the plan. For the user to go through when the last task is done.
 
-- Sentences on five pages that are wrong or missing, most from before 17.1.0. Written and checked, but not in #11.
+- Sentences on five pages that were wrong or missing, most from before 17.1.0. Not in #11, so they are on this branch instead (`4012977`), with the user's yes.
 - uSupport: the email template download gives v17 sites the Umbraco 13 templates (Lantzify/uSupport#80).
 - uSupport: on a site that only sends email through its own `SendEmailNotification` handler, the backoffice says an email was sent when it wasn't. `CanSendRequiredEmail()` is true, but the email goes out with `enableNotification: false` (`Services/uSupportSettingsService.cs:86`, `:125` at 17.1.0). Read in the code, not tried. No issue yet.
