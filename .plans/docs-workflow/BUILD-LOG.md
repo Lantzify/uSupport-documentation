@@ -109,7 +109,7 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ### The first run on GitHub with T3, T4, T5 and T7
 
-- **Run:** 53214746618 for 17.1.0, from `831d021`, 4 minutes. It opened pull request #4 into `feature/docs-workflow`. #4 isn't merged: only its ten pictures are used.
+- **Run:** 53214746618 for 17.1.0, from `831d021`, 4 minutes. It opened pull request #4 into `feature/docs-workflow`. Only its ten pictures are used. #4 was merged on GitHub all the same, and the rest of it is taken out again.
 - **Checked:** PASS. The changelog entry equals the release, all 13 listings equal the source, every sentence Claude wrote is true, the ten pictures are right, and the log shows no secret.
 - **Found:**
   - GitHub holds back `ci.yml` on a pull request made by a workflow until someone clicks *Approve workflows to run*. Without that click, `scripts/site.test.mjs` doesn't run before a merge. T8 runs it in the draft job.

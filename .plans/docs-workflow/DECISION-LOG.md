@@ -463,3 +463,10 @@
 - **Why:** It's new in 17.1.0, and the page should be right for 17.0.1 until the 17.1.0 draft adds it. That draft is also the real test of T5.
 - **Dropped:** Adding it by hand now.
 - **Evidence:** `docs/extending.md:42`, T9
+
+## 2027-01-02: The 17.1.0 docs from pull request #4 are taken out again
+
+- **Decided by:** user
+- **Why:** #4 was merged into `feature/docs-workflow`. T9 adds 17.0.1 first and 17.1.0 after it, as real drafts. With 17.1.0 already there, the run for 17.0.1 would turn the code listings back. The merge is joined with the build's own version kept, so nothing on GitHub is rewritten.
+- **Dropped:** Keeping the 17.1.0 docs. They would go live with the build instead of as a draft, and T9 would have to change.
+- **Evidence:** merge commit `cf9c21c` on GitHub
