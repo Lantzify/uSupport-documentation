@@ -48,6 +48,8 @@ When a support user changes a ticket from one status to another:
 
 Statuses can be sorted in the tree. If a status is already used by tickets, the delete flow previews those dependencies before deletion.
 
+The default status can't be deleted, and you can't just turn off its `Default` setting. Make another status the default first. If a site has no default status, new tickets can't be created until you turn on `Default` for one.
+
 ## Notifications
 [Read more about notifications](/uSupport-documentation/docs/extending)
 

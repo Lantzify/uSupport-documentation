@@ -6,10 +6,39 @@ nav_order: 8
 
 # Changelog
 
+## 17.1.0
+
+uSupport now tells you when a ticket email couldn't be sent.
+
+### Changes
+- "Save and send email" shows a warning when the email fails. It used to say the email was sent either way. The log has the reason.
+- A ticket's history only lists emails that were really sent.
+- A missing SMTP host counts as a failed email. Before, nothing was sent and nothing told you.
+- Saving a ticket with a status that doesn't exist, or creating one when no status is the default, now gives a clear error.
+
+### For developers
+- New `EmailSentNotification`, published after a ticket email is sent. `EmailSendingNotification` still goes out before.
+- New `TrySendEmail` on `IuSupportSettingsService`, which returns whether the email was sent. `SendEmail` still works.
+- Updating a ticket through the API returns `emailSent`.
+- `IuSupportSettingsService` and `IuSupportTicketService` have new methods. If you wrote your own version of either, add them before you upgrade.
+
+---
+
+## 17.0.1
+
+### What's Changed
+* Added uSupport Automate links by @Lantzify in <https://github.com/Lantzify/uSupport/pull/68>
+* Fix vanishing tickets, unsaveable statuses and lost default status by @Lantzify in <https://github.com/Lantzify/uSupport/pull/73>
+
+
+**Full Changelog**: <https://github.com/Lantzify/uSupport/compare/17.0.0...17.0.1>
+
+---
+
 ## 17.0.0
 
 {: .warning }
-If you copied the email templates to `/Views/Partials/uSupport/Emails/` or set custom template paths in the settings, start again from the new templates when you upgrade from 2.x ([download](https://github.com/Lantzify/uSupport/raw/refs/heads/main/assets/email-templates.zip)). Old templates fail to compile, and the error is only written to the log, so emails stop without a visible error.
+If you copied the email templates to `/Views/Partials/uSupport/Emails/` or set custom template paths in the settings, start again from the new templates when you upgrade from 2.x ([download](https://github.com/Lantzify/uSupport/raw/refs/heads/v17/main/assets/email-templates.zip)). Old templates fail to compile, and the error is only written to the log, so emails stop without a visible error.
 
 Added
 {: .label .label-purple }

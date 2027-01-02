@@ -1,8 +1,8 @@
 IEnumerable<uSupportTicketStatus> GetAll();
 IEnumerable<uSupportTicketStatus> GetResolvedStatuses();
 IEnumerable<uSupportTicketStatus> GetActiveStatuses();
-uSupportTicketStatus GetDefaultStatus();
-uSupportTicketStatus Get(Guid id);
+uSupportTicketStatus? GetDefaultStatus();
+uSupportTicketStatus? Get(Guid id);
 IEnumerable<uSupportTicketStatus> GetByIds(List<Guid> ids);
 Guid GetStatusIdFromName(string name);
 uSupportTicketStatus Create(uSupportTicketStatusSchema ticketStatus);

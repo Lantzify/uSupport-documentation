@@ -11,7 +11,7 @@ Settings are stored in the database and edited under **uSupport > Settings** in 
 
 <img src="/uSupport-documentation/assets/settings.png" alt="The Settings page with the email settings">
 
-For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks the configured SMTP `From` address before sending.
+For email delivery to work, Umbraco also needs working global SMTP configuration. Before sending, the service specifically checks that the SMTP `From` address is configured, along with an SMTP host or a pickup directory. If an email fails, the log has the reason.
 
 ## SendEmailOnTicketCreated
 Controls whether an email should be sent when a new ticket is created.
@@ -71,6 +71,8 @@ Default value: **/Views/Partials/uSupport/Emails/UpdateTicketEmail.cshtml**
 "EmailTemplateUpdateTicketPath": string
 ```
 
+If you use your own templates, write the ticket type as `@Model.Type?.Name` in both. With `@Model.Type.Name`, the email isn't sent for a ticket whose type is missing.
+
 ## Email behavior summary
 
 The package uses these settings in three different flows:
@@ -78,6 +80,8 @@ The package uses these settings in three different flows:
 * **Create ticket**: if `SendEmailOnTicketCreated` is `true`, an email is sent to `TicketUpdateEmail`
 * **Add comment** in the backoffice: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
 * **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author
+
+If the email from **Save and send email** can't be sent, the ticket is still saved and the backoffice shows a warning.
 
 ## References
 - [IuSupportSettingsService](/uSupport-documentation/docs/references/services#iusupportsettingsservice)
