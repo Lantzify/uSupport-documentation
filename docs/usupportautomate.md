@@ -50,3 +50,9 @@ Useful links:
 ## Changelog
 
 Every release is listed [on GitHub](https://github.com/Lantzify/uSupport-Automate/releases).
+
+---
+
+### 17.0.0
+
+[Release on GitHub](https://github.com/Lantzify/uSupport-Automate/releases/tag/17.0.0)
