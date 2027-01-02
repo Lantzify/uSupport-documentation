@@ -53,6 +53,12 @@ Every release is listed [on GitHub](https://github.com/Lantzify/uSupport-Automat
 
 ---
 
+### 17.0.1
+
+[Release on GitHub](https://github.com/Lantzify/uSupport-Automate/releases/tag/17.0.1)
+
+---
+
 ### 17.0.0
 
 [Release on GitHub](https://github.com/Lantzify/uSupport-Automate/releases/tag/17.0.0)
