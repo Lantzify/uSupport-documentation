@@ -42,7 +42,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: `bundle exec jekyll serve`, then open the group, follow a *current page* link and search for a word from a 2.x page. Rename a page: the address check fails.\
   Depends on: none.
 
-- [ ] **T7: All ten pictures are taken, and the docs pages use them**\
+- [x] **T7: All ten pictures are taken, and the docs pages use them**\
   Proves: S5 AC1, AC2, AC3.\
   Builds: the other nine tests in `screenshots/`. The ten pictures in `assets/`, taken by a run and with lowercase names. `index.md` and `docs/features/` use them, and the old ones they replace are deleted.\
   Try it: a run for 17.1.0, merged into the feature branch, then a second one: no pictures change. Change one word on a screen in the picture job: only that picture is replaced.\

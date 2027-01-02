@@ -95,8 +95,6 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ## T7: All ten pictures are taken, and the docs pages use them
 
-**Not ticked yet.** Both parts are built and reviewed. What's left is a second run on GitHub for 17.1.0, which must change no pictures (S5 AC3).
-
 ### First part: the picture tests
 
 - **Built:** the other nine tests in `screenshots/`, with made-up sample tickets. Every test saves the login when it's done.
@@ -133,8 +131,13 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Built:** the Extending page says when `TicketHistoryNotification` is published, and which notifications the history listens to. The Settings and Comments pages say that only comments added in the backoffice send an email. `actions/setup-dotnet` and the three actions in `pages.yml` are on versions that don't use Node 20. npm is told that Claude Code may run its install script.
 - **Tests:** none new. The test that pins the install line now also checks that only that package is allowed.
 - **Review:** PASS twice: the fixes, then three more sentences the first review pointed out.
-- **Not tried on GitHub yet:** the new `setup-dotnet` and the install line, in the second run. `pages.yml` runs on the next merge to `main`. Three public sites already deploy with the same versions.
+- **Not tried on GitHub yet:** `pages.yml`, which runs on the next merge to `main`. Three public sites already deploy with the same versions.
 - **Edge cases left:** none
 - **Nits:**
   - `docs/features/settings.md:17`, `:35` and `:78`: only tickets created in the backoffice send an email. Those from uSupport Automate don't.
   - `docs/extending.md:17`: `UpdateTicketResolvedNotification` is published on every save of a ticket with a non-active status, not only when it's moved to one.
+
+### The second run on GitHub
+
+- **Run:** 53221546538 for 17.1.0, from `89fd15c`. Pull request #5, closed without merging.
+- **Result:** PASS for S5 AC3: no picture changed. The new `setup-dotnet` and the install line work, and both warnings are gone. Claude added `EmailSentNotification` to the history list too.
