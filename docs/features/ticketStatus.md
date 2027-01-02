@@ -46,7 +46,7 @@ When a support user changes a ticket from one status to another:
 
 ## Ordering and deletion
 
-Statuses can be sorted in the tree. If a status is already used by tickets, the delete flow previews those dependencies before deletion.
+Statuses can be sorted in the tree. You can't delete a status that tickets use. The backoffice lists those tickets instead.
 
 The default status can't be deleted, and you can't just turn off its `Default` setting. Make another status the default first. If a site has no default status, new tickets can't be created until you turn on `Default` for one.
 
