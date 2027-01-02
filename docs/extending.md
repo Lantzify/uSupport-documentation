@@ -92,3 +92,5 @@ public class MyComposer : IComposer
     }
 }
 ```
+
+My own edit, to see that a new run leaves it alone.
