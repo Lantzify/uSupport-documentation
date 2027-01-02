@@ -43,7 +43,8 @@ kramdown:
 
 permalink: /uSupport-documentation/
 
-# The picture tests and scripts are for the draft workflow, not the site
+# Not part of the site
 exclude:
   - screenshots/
   - scripts/
+  - CLAUDE.md

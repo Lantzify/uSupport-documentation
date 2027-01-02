@@ -610,3 +610,24 @@
 - **Why:** Readers see the whole v17 history, not only a link to GitHub.
 - **Dropped:** Only the latest release of each. Leaving both empty until the next release. uSync's 1.x releases weren't in the question, and stay on GitHub only.
 - **Evidence:** four runs by hand from `main` once T12 is there: uSync 17.0.0, and Automate 17.0.0, 17.0.1 and 17.1.0, one at a time per page
+
+## 2027-01-02: A draft for an older release leaves the code listings and pictures alone
+
+- **Decided by:** user
+- **Why:** The docs show the newest version. A draft for 17.1.1 after 18.0.0 would put the listings and pictures back to the older one, and merging it would take away what 18.0.0 added.
+- **Dropped:** Only a warning under *Please check*, which leaves undoing those files to the user. Leaving it, where the user has to spot it among the changed files.
+- **Evidence:** the last review ran the script for 17.0.1 on today's docs: seven listings went back, and the draft said nothing. R17, S2 AC17 and AC18
+
+## 2027-01-02: For an older release, new types are still named, and a prerelease counts as newer
+
+- **Decided by:** agent
+- **Why:** A type that's new in 17.1.1 and on no page is worth knowing about, also when 18.0.0 is out. And "newer" follows the same order that places the changelog entry, so 18.0.0-beta.1 is newer than 17.2.0.
+- **Dropped:** A second way to compare versions, which skips prereleases. It's only needed if a prerelease is merged into the docs, and the draft says what it left alone.
+- **Evidence:** `scripts/release-content.mjs:30`, `isOlder`
+
+## 2027-01-02: The script and the facts about a package stay where they are
+
+- **Decided by:** agent
+- **Why:** The last review suggested moving the draft's text to its own file, and gathering what differs per package in one place. Both only move code that works, and the diff is already big.
+- **Dropped:** Doing it now. Worth it when a fourth package comes, or the next time the draft's text changes a lot.
+- **Evidence:** `BUILD-LOG.md`, the last review

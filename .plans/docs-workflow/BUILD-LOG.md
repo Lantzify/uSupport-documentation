@@ -36,10 +36,7 @@ What each task built and how its review went, newest last. A task's commit has i
   - By the user: a compare address (`17.0.0...17.0.1`) followed by a full stop gets a broken link, and one in brackets or bold shows wrong.
   - By the user: for a release without notes whose entry is already written, *Missing* still says the entry only links to the release.
   - By the agent: no test covers adding the first entry to a page without any (`scripts/release-content.mjs:21`). T12 is the first task that needs it, so its test goes there.
-- **Nits:**
-  - `scripts/release-content.mjs:38`: the comment says what the code does. Remove it, or give the check a name.
-  - `scripts/release-content.mjs:12`, `:14`, `:15`, `:21` and its test: keeping Windows line endings only matters when the script is run by hand on Windows, so it can go.
-  - `scripts/release-content.test.mjs:110`: the comment repeats the code. Remove it.
+- **Nits:** none left, fixed in the last review
 
 ## T4: The draft updates the code listings and names types that no page shows
 
@@ -54,14 +51,7 @@ What each task built and how its review went, newest last. A task's commit has i
   - By the user: a comment on the same line as the opening brace leaves the listing indented.
   - By the agent: in a text over several lines that is indented less than the first member, the inner indentation is lost. No uSupport file has such a text.
 - **For later tasks:** T6 adds `docs/2.x/` and T12 adds changelogs to two pages. Neither should count as a page that shows a type (`scripts/release-content.mjs:191`).
-- **Nits:**
-  - `scripts/release-content.test.mjs:348`: no test says that a type with a single `partial` declaration is still cut.
-  - `scripts/release-content.mjs:96`: call `halves` `partialFiles`, and remove the comment above it.
-  - `scripts/release-content.mjs:98`: when a broken file hides a listed type, the draft names the file and also says the type wasn't found. The second line is misleading.
-  - `scripts/release-content.mjs:73`: nothing imports `releaseBefore`, so it needs no `export`.
-  - `scripts/release-content.mjs`, `cutUp`: the handling of a byte order mark and Windows line endings changes no test and no listing. It can go.
-  - `scripts/release-content.mjs`, above `cutUp`, and `draft-docs.yml:117`: both comments repeat the code. Remove them.
-  - `scripts/release-content.test.mjs:139`: the files are shortened, not "real files". Say "Shortened from".
+- **Nits:** none left, fixed in the last review
 
 ## T5: Claude edits the affected pages, and the draft says what changed and what to check
 
@@ -78,10 +68,7 @@ What each task built and how its review went, newest last. A task's commit has i
   - T6: Claude must not edit `docs/2.x/`, which is frozen.
   - T8: if Claude gives five answers in the wrong form, its step fails. The JSON it leaves then has no `structured_output`, and the script handles that.
   - T12: Claude must leave the changelogs on the uSync and Automate pages alone.
-- **Nits:**
-  - `scripts/release-content.mjs:223`: the test already fails without what this comment protects. Remove it.
-  - `scripts/release-content.test.mjs:681` and `:599`: both comments repeat ones in the script. Remove them.
-  - `scripts/release-content.mjs:109`: no test fails if the cleaning is taken out of the "has a listing but wasn't found" line.
+- **Nits:** none left, fixed in the last review
 
 ## T6: Umbraco 13 users can open the 2.x pages, and today's page addresses are guarded
 
@@ -133,9 +120,7 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Review:** PASS twice: the fixes, then three more sentences the first review pointed out.
 - **Not tried on GitHub yet:** `pages.yml`, which runs on the next merge to `main`. Three public sites already deploy with the same versions.
 - **Edge cases left:** none
-- **Nits:**
-  - `docs/features/settings.md:17`, `:35` and `:78`: only tickets created in the backoffice send an email. Those from uSupport Automate don't.
-  - `docs/extending.md:17`: `UpdateTicketResolvedNotification` is published on every save of a ticket with a non-active status, not only when it's moved to one.
+- **Nits:** none left, fixed in the last review
 
 ### The second run on GitHub
 
@@ -184,9 +169,7 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **Edge cases left,** all by the agent, as they're rare and you read each draft before it goes live:
   - An address that ends a line shows with `<>` around it in raw HTML, in a code block that's indented or in a quote, and after a word like `List<string>` without backticks.
   - A link with its address alone on its own line breaks.
-- **Nits:**
-  - `scripts/release-content.test.mjs:29`: every address the tests expect as a link starts with `https` and ends in a digit. Add lines with `http://a.b/page`, `See https://a.b/` and `See https://a.b/å` as links, and `See https://a.b/c ` with a space after it left alone.
-  - `scripts/release-content.mjs:63`: the second half of the comment repeats the code.
+- **Nits:** none left, fixed in the last review
 
 ## T9: The docs match 17.1.0, through real drafts
 
@@ -207,7 +190,7 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **Tests:** none in uSupport, which has no tests for its workflow files. The job's own line was taken out of the file and run with bash: 12 checks with a stand-in for GitHub, and the real `gh` against a fake GitHub for a working, an expired, a missing and a too weak key.
 - **Review:** PASS in round 1.
 - **Changed from the plan:** the access key can do more than start workflows, as GitHub has no narrower one. You approved the new wording in `ARCHITECTURE.md`.
-- **Not run yet:** a real release. The first one shows whether S1 AC1 holds the whole way.
+- **Not run yet:** a real release. The first one shows whether S1 AC1 holds the whole way. To only test the key, use it to start a run (`gh workflow run` with the key as `GH_TOKEN`) for a release whose `draft/...` branch is still on GitHub, like 17.0.1: it stops at once and changes nothing.
 - **Shortcuts kept:** none
 - **Edge cases left:**
   - By the agent: a release from an older line (2.x) starts no draft, since GitHub uses the workflow file at the release's tag. So this has to be on `v17/main` before the next release.
@@ -238,9 +221,7 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
   - By the agent: if a package moves its code to another folder, Claude gets no code changes, and the draft doesn't say so. No release so far has done that.
   - By the agent: for a package's very first release, Claude gets no code, so it can't name new types. Only a run by hand for uSync 1.0.1 or Automate 17.0.0 is one.
 - **For later tasks:** T13 sends exactly `uSupport-uSync` or `uSupport-Automate` as the package. This has to be on `main` before the first release with that job.
-- **Nits:**
-  - `scripts/release-content.test.mjs:1524`: the comment repeats the loop below it. Remove it.
-  - `scripts/release-content.test.mjs:745`: the prompt points Claude to the line `The release:`, and no test fails if that label is renamed. Include it in the check.
+- **Nits:** none left, fixed in the last review
 
 ### The two runs on GitHub
 
@@ -266,6 +247,27 @@ From this branch, at `106cdc5`. Both pull requests were drafts on GitHub called 
   - A release of uSync from `v13/main` starts no draft, since that branch doesn't have the job.
   - A tag like `17.2.0.1` or `17.2.0-beta-1` is refused in the docs repo, and only the docs run is red. Neither repo has such a tag.
 - **Nits:** none
+
+## The last review: the whole feature
+
+Everything from T1 to T13 together, after all were built.
+
+- **Found and fixed:**
+  - A draft for an older release put the code listings and pictures back to that version, and didn't say so. You chose to leave them alone: R17, with S2 AC17 and AC18. Such a run now also skips taking pictures, and Claude is told that the pages describe a newer version.
+  - When Claude failed on a uSync or Automate release, the draft didn't say that new types weren't looked for.
+  - The script's tests looked for ordinary words on the uSync and Automate pages, so rewording a page turned CI red.
+  - The open nits of the earlier tasks, and a sentence on the Settings page that now names uSupport Automate.
+- **Tests:** 121 for the script and 11 for the built site. Seven cover the older releases: two for AC17, three for AC18, one for R17 and one for S5 AC3. The 13 listings cut from the real 17.1.0 source equal the ones in the repo.
+- **Review:** PASS in round 3. Round 1: the three findings above. Round 2: the Settings page named Automate's tickets but not its comments, which send no email either.
+- **Not run yet:** a uSupport run on GitHub with the workflow as it is after T12 and R17. Read and run step by step on this machine only.
+- **Shortcuts kept:** none new
+- **Edge cases left,** by the agent:
+  - Once a prerelease like 18.0.0-beta.1 is merged into the docs, a normal 17.2.0 gets no new listings or pictures. That's what R17 says, and the draft says so. There's no prerelease in the docs today.
+  - If the first job fails halfway on an older release, the log says that *Missing* names the pictures, and it doesn't.
+- **Left on purpose:**
+  - `scripts/release-content.mjs` has grown from three jobs to eight. The draft's text could be a file of its own. It works and is tested, and moving it now means some hundred more changed lines to read.
+  - A fourth package has to be added in five places: twice in `draft-docs.yml` besides its list of choices, in `release-content.mjs` and in the prompt.
+- **Nits:** only T7's is left, the grey **Create ticket** button in `assets/create-ticket-field.png`. It needs a new picture, so it's for the next time the pictures are taken anyway.
 
 ## Found on the way
 

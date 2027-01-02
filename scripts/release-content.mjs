@@ -8,7 +8,7 @@ const partialType = /\bpartial\s+(?:record(?:\s+(?:class|struct))?|class|struct|
 const notCode = /\/\/.*|\/\*[\s\S]*?\*\/|("{3,})[\s\S]*?\1|\$*@\$*"(?:""|[^"])*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|^[ \t]*#.*/gm;
 
 const packagePages = { 'uSupport-uSync': 'docs/usupportusync.md', 'uSupport-Automate': 'docs/usupportautomate.md' };
-const packageChangelog = /^## Changelog\r?$/m;
+const packageChangelog = /^## Changelog$/m;
 
 // Jekyll runs Liquid on pages and includes, so every brace that would start a tag is printed by Liquid instead
 const showBraces = text => text.replace(/\{(?=[{%])/g, '{{ "{" }}');
@@ -24,24 +24,29 @@ const filesIn = (folder, extension) => readdirSync(folder, { recursive: true, wi
   .map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
   .sort();
 
+const versions = (page, level) => [...page.matchAll(new RegExp(`^${'#'.repeat(level)} (?:Release )?(\\d[\\w.-]*)`, 'gm'))];
+
+// The listings and pictures show the newest version, so an older release leaves them alone. Only uSupport has them
+const isOlder = (name, tag) => !packagePages[name]
+  && versions(readFileSync('docs/changelog.md', 'utf8'), 2).some(([, version]) => isNewer(version, tag));
+
 export function addEntry(page, { tagName, body, url }, level = 2) {
   const missing = body.trim() ? [] : ['The release has no notes, so the changelog entry only links to it.'];
 
   const above = level === 2 ? -1 : page.search(packageChangelog);
-  const entries = [...page.matchAll(new RegExp(`^${'#'.repeat(level)} (?:Release )?(\\d[\\w.-]*)`, 'gm'))]
+  const entries = versions(page, level)
     .filter(({ index }) => index > above);
   if (entries.some(([, version]) => version === tagName)) return { page, missing };
 
-  const eol = page.includes('\r\n') ? '\r\n' : '\n';
   const notes = body.trim() ? fitToPage(body, level + 1) : `[Release on GitHub](${url})`;
-  const entry = `${'#'.repeat(level)} ${tagName}\n\n${notes}`.replaceAll('\n', eol);
-  const line = `${eol}${eol}---${eol}${eol}`;
+  const entry = `${'#'.repeat(level)} ${tagName}\n\n${notes}`;
+  const line = '\n\n---\n\n';
   const older = entries.find(([, version]) => isNewer(tagName, version));
 
   return {
     page: older
       ? page.slice(0, older.index) + entry + line + page.slice(older.index)
-      : page.trimEnd() + line + entry + eol,
+      : `${page.trimEnd()}${line}${entry}\n`,
     missing,
   };
 }
@@ -58,14 +63,13 @@ function fitToPage(body, top) {
     } else if (marker) {
       fence = marker[1];
     } else if (/^ {0,3}(=+|-{2,})\s*$/.test(line) && /^(?!\s*([-*+>#|`~]|\d+\.))\s*\S/.test(lines.at(-1) ?? '')) {
-      // A line underlined with = or - is a heading too
       headings.push(lines.length - 1);
       lines.push(`${line.trim()[0] === '=' ? '#' : '##'} ${lines.pop().trim()}`);
       continue;
     } else if (heading.test(line)) {
       headings.push(lines.length);
     }
-    // The site shows a bare address as text, and ... in it as …. Linked: one with ..., or one that ends its line. Not in code
+    // The site shows a bare address as text, and ... in it as …
     lines.push(fence ? line : line.replace(/(?<=^|\s)https?:\/\/(?:\S+\.\.\.\S+|\S*[\p{L}\d/]$)/gu, '<$&>'));
   }
   if (fence) lines.push(fence);
@@ -86,7 +90,7 @@ function isNewer(a, b) {
 }
 
 // Not the one published last: a missed release can be drafted after newer ones
-export function releaseBefore(tags, tag) {
+function releaseBefore(tags, tag) {
   return tags
     .filter(other => /^\d/.test(other) && isNewer(tag, other))
     .sort((a, b) => (isNewer(a, b) ? -1 : 1))[0];
@@ -108,12 +112,14 @@ function updateListings(files, earlier, listed) {
   const pleaseCheck = [];
   for (const name of listed) {
     const found = types.get(name);
-    // One file for each partial declaration, public or not
-    const halves = partials.get(name) ?? [];
+    const partialFiles = partials.get(name) ?? [];
     if (!found) {
-      pleaseCheck.push(`${inCode(name)} has a listing but wasn't found in the release, so the listing is the old one.`);
-    } else if (found.length > 1 || halves.length > 1 || found[0].listing === undefined) {
-      for (const file of [...found.map(type => type.file), ...halves]) uncut.add(file);
+      // A break can hide the declaration, and then the file is already named under Missing
+      const declared = new RegExp(`\\b(?:class|interface|struct|enum|record)\\s+${name}\\b`);
+      if (!files.some(({ file, code }) => uncut.has(file) && declared.test(code)))
+        pleaseCheck.push(`${inCode(name)} has a listing but wasn't found in the release, so the listing is the old one.`);
+    } else if (found.length > 1 || partialFiles.length > 1 || found[0].listing === undefined) {
+      for (const file of [...found.map(type => type.file), ...partialFiles]) uncut.add(file);
     } else {
       listings.set(name, found[0].listing);
     }
@@ -127,9 +133,7 @@ function updateListings(files, earlier, listed) {
   return { listings, missing, pleaseCheck, newTypes };
 }
 
-// The public types in a C# file, each with its members as a listing when they can be cut out
-function cutUp(source) {
-  const code = source.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
+function cutUp(code) {
   // Same length as the code, so a position in one is the same position in the other
   const bare = code.replace(notCode, text => text.replace(/[^\n]/g, ' '));
   const closing = new Map();
@@ -216,13 +220,13 @@ function whyClaudeFailed(answerFile) {
   ];
 }
 
-function failedParts(folder) {
+function failedParts(folder, older) {
   const { RUN_URL, CHANGELOG_STEP, LISTINGS_STEP, PAGES_STEP, BUILD_STEP, CHECKS_STEP } = process.env;
 
   // The picture job runs the release's code, so its list is only compared with, never shown
   const list = join(folder, 'taken.txt');
   const taken = existsSync(list) ? readFileSync(list, 'utf8').split('\n') : [];
-  const spec = process.env.PACKAGE === 'uSupport' ? readFileSync('screenshots/shots.spec.ts', 'utf8') : '';
+  const spec = process.env.PACKAGE === 'uSupport' && !older ? readFileSync('screenshots/shots.spec.ts', 'utf8') : '';
   const pictures = [...spec.matchAll(/'([\w-]+)\.png'/g)].map(([, name]) => name);
   const untaken = pictures.filter(name => !taken.includes(`${name}.png`)).map(name => `the ${name.replaceAll('-', ' ')}`);
   const none = untaken.length && untaken.length === pictures.length;
@@ -232,9 +236,11 @@ function failedParts(folder) {
     none && 'No new pictures could be taken, so the old ones are still in place.',
     !none && untaken.length > 1 && `No new pictures of ${untaken.join(', ')}: they couldn't be taken, so the old ones are still in place.`,
     CHANGELOG_STEP === 'failure' && `${process.argv[3]} isn't in the changelog: copying it failed.`,
-    LISTINGS_STEP === 'failure' && "The code listings weren't updated, and new types weren't looked for: the script failed.",
+    LISTINGS_STEP === 'failure' && (older
+      ? "New types weren't looked for: the script failed."
+      : "The code listings weren't updated, and new types weren't looked for: the script failed."),
     // Skipped when the install before it failed
-    PAGES_STEP !== 'success' && "The pages weren't edited: Claude couldn't be started or didn't finish.",
+    PAGES_STEP !== 'success' && `The pages weren't edited${process.env.PACKAGE === 'uSupport' ? '' : ", and new types weren't looked for"}: Claude couldn't be started or didn't finish.`,
     BUILD_STEP === 'failure' && "The site couldn't be built, so it wasn't checked either.",
     CHECKS_STEP === 'failure' && 'The built site failed its checks.',
   ].filter(Boolean).map(text => `- ${text} [See the log](${RUN_URL})\n`).join('');
@@ -278,7 +284,6 @@ function draftBody(tag, changed, { entry, pages }, answerFile, missing, pleaseCh
   if (answer) {
     check += answer.pleaseCheck.map(text => `- ${harmless(text)}\n`).join('');
   } else if (answerFile) {
-    // The draft is this script's output, so the log gets the other stream
     console.error(`Claude's answer couldn't be read: ${wrong}.`);
     check += "- Claude's answer couldn't be read, so check the page changes yourself.\n";
     // In a code block nothing is a mention. The fence is longer than any in the answer, so the answer can't end it
@@ -299,11 +304,14 @@ function draftBody(tag, changed, { entry, pages }, answerFile, missing, pleaseCh
 if (import.meta.main && process.argv[2] === '--prompt') {
   const [name, tag, folder, before] = process.argv.slice(3);
   const { body } = JSON.parse(readFileSync(join(folder, 'release.json'), 'utf8'));
+  const older = isOlder(name, tag)
+    ? 'The pages already describe a newer version than this release, so change only what is still true in that version.\n'
+    : '';
   const changes = before ? readFileSync(join(folder, 'code.diff'), 'utf8') : 'There is no release before, so there are no code changes to read.';
 
   process.stdout.write([
     readFileSync(new URL('draft-prompt.md', import.meta.url), 'utf8'),
-    `The release: ${name} ${tag}${before ? `, compared with ${before}` : ''}\n`,
+    `The release: ${name} ${tag}${before ? `, compared with ${before}` : ''}\n${older}`,
     `<release-notes>\n${body}\n</release-notes>\n`,
     `<code-changes>\n${changes}\n</code-changes>\n`,
   ].join('\n'));
@@ -318,14 +326,21 @@ if (import.meta.main && process.argv[2] === '--prompt') {
   // A failed step's answer is no answer, and its pages have been put back
   const answer = process.env.PAGES_STEP === 'success' ? join(folder, 'claude.json') : undefined;
 
+  const entry = existsSync(join(folder, 'added.txt'));
   // A package page can be in the list because of its new entry alone, and then Claude didn't edit it
-  const entry = changed.includes('docs/changelog.md') || existsSync(join(folder, 'added.txt'));
   const pages = changed.filter(file => (file === 'index.md' || (file.startsWith('docs/') && file !== 'docs/changelog.md'))
     && !(Object.values(packagePages).includes(file) && read(basename(file)) === readFileSync(file, 'utf8')));
 
-  process.stdout.write(draftBody(tag, changed, { entry, pages }, answer, read('missing.md') + failedParts(folder), read('please-check.md') + newTypes));
+  const older = isOlder(process.env.PACKAGE, tag);
+  // Nothing failed, so this isn't one of the failed parts, which link to the log
+  const leftAlone = older ? `- The code listings and pictures were left alone: the changelog already has a newer version than ${tag}, and the docs show the newest one.\n` : '';
+  const missing = read('missing.md') + leftAlone + failedParts(folder, older);
+
+  process.stdout.write(draftBody(tag, changed, { entry, pages }, answer, missing, read('please-check.md') + newTypes));
 } else if (import.meta.main && process.argv[2] === '--why') {
   console.log(whyClaudeFailed(process.argv[3]).join('\n'));
+} else if (import.meta.main && process.argv[2] === '--older') {
+  console.log(String(isOlder(...process.argv.slice(3))));
 } else if (import.meta.main && process.argv[2] === '--before') {
   const [tag, releasesFile] = process.argv.slice(3);
   const before = releaseBefore(JSON.parse(readFileSync(releasesFile, 'utf8')).map(release => release.tagName), tag);
@@ -350,7 +365,7 @@ if (import.meta.main && process.argv[2] === '--prompt') {
   const { page, missing } = addEntry(before, release, packagePages[name] ? 3 : 2);
 
   writeFileSync(changelog, page);
-  if (packagePages[name] && page !== before) writeFileSync(join(outputFolder, 'added.txt'), '');
+  if (page !== before) writeFileSync(join(outputFolder, 'added.txt'), '');
   report(outputFolder, 'missing.md', missing);
 } else if (import.meta.main && process.argv[2] === '--listings') {
   const [outputFolder, sourceFolder, beforeFolder] = process.argv.slice(3);
@@ -360,10 +375,12 @@ if (import.meta.main && process.argv[2] === '--prompt') {
   const earlier = beforeFolder ? readSource(beforeFolder) : [];
   const listed = filesIn(includes, '.cs').map(file => file.slice(0, -'.cs'.length));
   const content = updateListings(readSource(sourceFolder), earlier, listed);
+  const { tagName } = JSON.parse(readFileSync(join(outputFolder, 'release.json'), 'utf8'));
 
-  for (const [name, listing] of content.listings) writeFileSync(join(includes, `${name}.cs`), listing);
-
-  report(outputFolder, 'missing.md', content.missing);
-  report(outputFolder, 'please-check.md', content.pleaseCheck);
+  if (!isOlder('uSupport', tagName)) {
+    for (const [name, listing] of content.listings) writeFileSync(join(includes, `${name}.cs`), listing);
+    report(outputFolder, 'missing.md', content.missing);
+    report(outputFolder, 'please-check.md', content.pleaseCheck);
+  }
   writeFileSync(join(outputFolder, 'new-types.txt'), content.newTypes.join('\n'));
 }

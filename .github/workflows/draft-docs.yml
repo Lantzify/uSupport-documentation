@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       draft: ${{ steps.draft.outputs.exists }}
+      older: ${{ steps.older.outputs.older }}
     steps:
       - name: Check the tag
         env:
@@ -47,11 +48,27 @@ jobs:
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Look for a newer version
+        id: older
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          older=$(node scripts/release-content.mjs --older "$PACKAGE" "$TAG")
+          echo "older=$older" >> "$GITHUB_OUTPUT"
 
   # Runs the package's own code, so it gets no keys and no cache: it can't change the repo or the live site
   pictures:
     needs: check
-    if: needs.check.outputs.draft == 'false' && inputs.package == 'uSupport'
+    if: needs.check.outputs.draft == 'false' && needs.check.outputs.older != 'true' && inputs.package == 'uSupport'
     runs-on: ubuntu-latest
     cache-mode: none
     timeout-minutes: 30
@@ -157,7 +174,6 @@ jobs:
           gh release list --repo "Lantzify/$PACKAGE" --exclude-drafts --limit 1000 --json tagName > "$RUNNER_TEMP/releases.json"
           before=$(node scripts/release-content.mjs --before "$TAG" "$RUNNER_TEMP/releases.json")
           echo "tag=$before" >> "$GITHUB_OUTPUT"
-      # Only read as text, like the release itself
       - name: Checkout the release before
         if: steps.before.outputs.tag
         uses: actions/checkout@v6
@@ -176,7 +192,7 @@ jobs:
           cache-version: 0 # Increment this number if you need to re-download cached gems
       - name: Download the pictures
         id: download
-        if: inputs.package == 'uSupport'
+        if: inputs.package == 'uSupport' && needs.check.outputs.older != 'true'
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
