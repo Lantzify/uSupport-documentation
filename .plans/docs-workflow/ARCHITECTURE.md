@@ -71,7 +71,7 @@ Not touched: the packages' own code, their NuGet readme (it has no pictures) and
 
 | Key | Stored in | Can do | Lasts |
 |---|---|---|---|
-| GitHub access key | the three package repos | start workflows in the docs repo, nothing else | as long as you choose |
+| GitHub access key | the three package repos | start, stop, re-run and delete workflow runs in the docs repo, and turn workflows on and off. It can't change files or merge | as long as you choose, but GitHub removes a key that hasn't been used for a year |
 | Claude login (`claude setup-token`) | the docs repo | use your Claude plan | one year |
 
 If the GitHub key expires, the package's release workflow shows an error, after NuGet is done. If the Claude login expires, drafts come without page edits and say so.

@@ -199,6 +199,23 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **Review:** PASS for 17.1.0: every new sentence is true in the code at that tag, and all 13 listings equal the source. 17.0.1 was checked against the code without a reviewer.
 - **Edits on top of 17.0.1:** clickable addresses, sites without a default status, `@Model.Type?.Name` in custom templates, and the download link in the 17.0.0 warning, which gave the Umbraco 13 templates.
 
+## T10: Publishing a uSupport release starts a draft
+
+**Not ticked yet:** it's built, and waits for the first uSupport release with it. T11, T12 and T13 don't wait for that.
+
+- **Built:** in uSupport, a last job in `.github/workflows/main.yml` that starts `draft-docs.yml` with the release's tag once NuGet is done. The line in its `CLAUDE.md` about what a release does says so too. Commit `aafcfca` on `feature/docs-workflow` in `Lantzify/uSupport`, off `v17/dev`.
+- **Tests:** none in uSupport, which has no tests for its workflow files. The job's own line was taken out of the file and run with bash: 12 checks with a stand-in for GitHub, and the real `gh` against a fake GitHub for a working, an expired, a missing and a too weak key.
+- **Review:** PASS in round 1.
+- **Changed from the plan:** the access key can do more than start workflows, as GitHub has no narrower one. You approved the new wording in `ARCHITECTURE.md`.
+- **Not run yet:** a real release. The first one shows whether S1 AC1 holds the whole way.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the agent: a release from an older line (2.x) starts no draft, since GitHub uses the workflow file at the release's tag. So this has to be on `v17/main` before the next release.
+  - By the agent: a tag like `17.2.0.1` or `17.2.0-beta-1` is refused in the docs repo. uSupport's run is green then, and only the docs run is red. None of the last 12 releases has such a tag.
+- **For later tasks:** T13 copies `main.yml:55-65`, with its own package name, its own NuGet job after `needs:`, and the same secret name.
+- **Nits:**
+  - `main.yml:63-64`: `${{ x }}` has spaces, and the rest of that file writes `${{x}}`.
+
 ## Found on the way
 
 Outside the plan. For the user to go through when the last task is done.
@@ -206,3 +223,4 @@ Outside the plan. For the user to go through when the last task is done.
 - Sentences on five pages that were wrong or missing, most from before 17.1.0. Not in #11, so they are on this branch instead (`4012977`), with the user's yes.
 - uSupport: the email template download gives v17 sites the Umbraco 13 templates (Lantzify/uSupport#80).
 - uSupport: on a site that only sends email through its own `SendEmailNotification` handler, the backoffice says an email was sent when it wasn't. `CanSendRequiredEmail()` is true, but the email goes out with `enableNotification: false` (`Services/uSupportSettingsService.cs:86`, `:125` at 17.1.0). Read in the code, not tried. No issue yet.
+- uSupport, ideas from T10: the NuGet job pastes the release's tag straight into its shell commands (`main.yml:29`, `:42`, `:53`), and the right to log in to NuGet is given to the whole workflow (`main.yml:7`) when only that job needs it.

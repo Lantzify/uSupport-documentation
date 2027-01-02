@@ -519,3 +519,31 @@
 - **Why:** GitHub's automatic notes write every address that way, and so does every plain address in uSupport's releases so far. Everything else stays as it was.
 - **Dropped:** Linking every address anywhere in the notes. It took 33 lines of patterns, broke tables without spaces, pictures with `>` in their text and lists with a stray backtick, and took minutes on a hostile text. A small kramdown plugin, which the reviewer tried and which worked: it would be the repo's first Ruby code, for the same result on these notes.
 - **Evidence:** `scripts/release-content.mjs:64`, pull request #10
+
+## 2027-01-02: The access key may do more than start workflows
+
+- **Decided by:** user
+- **Why:** GitHub has no narrower key. Starting a workflow needs *Actions: Read and write*, which also stops, re-runs and deletes runs and turns workflows on and off. If it leaks, an older version of the docs site could probably be put back online until the next deploy. It can't change files or merge.
+- **Dropped:** No key, which means starting every draft by hand. `repository_dispatch`, which needs a key that can push code.
+- **Evidence:** GitHub docs, "Permissions required for fine-grained personal access tokens". `ARCHITECTURE.md`, Keys
+
+## 2027-01-02: T10 is built in a separate copy of uSupport
+
+- **Decided by:** user
+- **Why:** Another build was going on in the user's own uSupport folder.
+- **Dropped:** A worktree in that folder, where the two builds could get in each other's way.
+- **Evidence:** the clone `uSupport-docs-workflow`, branch `feature/docs-workflow` off `v17/dev`
+
+## 2027-01-02: The key is called DOCS_WORKFLOW_TOKEN in every package repo
+
+- **Decided by:** agent
+- **Why:** The name says what it opens, and the job T13 copies can keep it as it is.
+- **Dropped:** A name per package, for one and the same key.
+- **Evidence:** uSupport `.github/workflows/main.yml:63`
+
+## 2027-01-02: A prerelease gets a draft too
+
+- **Decided by:** agent
+- **Why:** R1 says every release, and a prerelease goes to NuGet the same way. A draft nobody wants can be closed.
+- **Dropped:** Skipping prereleases, which is one more condition that could keep a real release from getting its draft.
+- **Evidence:** uSupport `.github/workflows/main.yml:2-5`. GitHub docs, "Events that trigger workflows", release
