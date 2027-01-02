@@ -1037,7 +1037,7 @@ const changelogLine = '**What changed**\n\n- **Changelog:** 17.1.0 added, copied
 const end = '\nMerging this puts it on the live site.\n';
 
 test('S2 AC7: when every part worked, the draft has no Missing part', t => {
-  assert.equal(pictureNames.length, 10);
+  assert.equal(pictureNames.length, 11);
   assert.equal(workflowDraft(t), changelogLine + end);
 });
 
@@ -1083,7 +1083,7 @@ test('S2 AC10: the other pictures still come, and the draft job runs, when the p
 test('S2 AC10: each picture test records its picture under its own name', () => {
   const tests = [...spec.matchAll(/^test\('([^']+)'[\s\S]*?^\}\);/gm)];
 
-  assert.equal(tests.length, 10);
+  assert.equal(tests.length, 11);
   for (const [body, title] of tests) assert.ok(body.includes(`'${title}.png'`), title);
   assert.match(spec, /testInfo\.status === 'passed'\) fs\.appendFileSync\(`\$\{process\.env\.PICTURES\}\/taken\.txt`, `\$\{testInfo\.title\}\.png\\n`\)/);
 });
