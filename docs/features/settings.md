@@ -71,6 +71,8 @@ Default value: **/Views/Partials/uSupport/Emails/UpdateTicketEmail.cshtml**
 "EmailTemplateUpdateTicketPath": string
 ```
 
+If you use your own templates, write the ticket type as `@Model.Type?.Name` in both. With `@Model.Type.Name`, the email isn't sent for a ticket whose type is missing.
+
 ## Email behavior summary
 
 The package uses these settings in three different flows:

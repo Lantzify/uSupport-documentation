@@ -9,8 +9,8 @@ nav_order: 8
 ## 17.0.1
 
 ### What's Changed
-* Added uSupport Automate links by @Lantzify in https://github.com/Lantzify/uSupport/pull/68
-* Fix vanishing tickets, unsaveable statuses and lost default status by @Lantzify in https://github.com/Lantzify/uSupport/pull/73
+* Added uSupport Automate links by @Lantzify in <https://github.com/Lantzify/uSupport/pull/68>
+* Fix vanishing tickets, unsaveable statuses and lost default status by @Lantzify in <https://github.com/Lantzify/uSupport/pull/73>
 
 
 **Full Changelog**: <https://github.com/Lantzify/uSupport/compare/17.0.0...17.0.1>
