@@ -596,3 +596,17 @@
 - **Why:** It takes a very odd answer from Claude, or a release text written to trick it. The pull request's changes show the removed lines.
 - **Dropped:** Putting the whole page back unless it has exactly one such heading, which the reviewer suggested.
 - **Evidence:** `scripts/release-content.mjs:340-343`, T12's first review
+
+## 2027-01-02: T13 is built in separate copies of uSync and Automate
+
+- **Decided by:** user
+- **Why:** The user's own folders stay as they are, like with uSupport for T10 and T11.
+- **Dropped:** A branch in the user's own folders, which mixes with anything open there.
+- **Evidence:** the clones `uSupport-uSync-docs-workflow` off `v17/main` and `uSupport-Automate-docs-workflow` off `master`, both on `feature/docs-workflow`
+
+## 2027-01-02: The uSync and Automate changelogs get every v17 release that exists
+
+- **Decided by:** user
+- **Why:** Readers see the whole v17 history, not only a link to GitHub.
+- **Dropped:** Only the latest release of each. Leaving both empty until the next release. uSync's 1.x releases weren't in the question, and stay on GitHub only.
+- **Evidence:** four runs by hand from `main` once T12 is there: uSync 17.0.0, and Automate 17.0.0, 17.0.1 and 17.1.0, one at a time per page

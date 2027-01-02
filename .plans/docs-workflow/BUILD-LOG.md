@@ -231,7 +231,6 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **Built:** *Changelog* at the bottom of both package pages, with a link to the package's releases on GitHub. *Run workflow* has the two packages as choices, skips pictures and listings for them, and compares the code in each package's own folder. `release-content.mjs` adds their entries through the same code as uSupport's, one heading level lower. After Claude's edits, both changelogs are put back as the script left them.
 - **Tests:** 24 new, 111 in all: 23 for S3 AC4, three of them the same check for each package, and one for S2 AC5. The workflow's own lines were also run on this machine with the real releases, without Claude: uSync 17.0.0, and Automate 17.1.0 and 17.0.0. A uSupport run gives the same draft as before.
 - **Review:** PASS in round 2. Round 1: the prompt told Claude that a script lists new types without a page, which is only true for uSupport.
-- **Not run yet:** the two runs on GitHub, for uSync 17.0.0 and Automate 17.1.0. They need the branch pushed, and are the first time Claude works with the new prompt.
 - **Shortcuts kept:** none
 - **Edge cases left:**
   - By the user: if Claude adds a second *Changelog* heading higher up on a package page, the draft loses what's below it. The draft's text only says that the page changed.
@@ -243,6 +242,31 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
   - `scripts/release-content.test.mjs:1524`: the comment repeats the loop below it. Remove it.
   - `scripts/release-content.test.mjs:745`: the prompt points Claude to the line `The release:`, and no test fails if that label is renamed. Include it in the check.
 
+### The two runs on GitHub
+
+From this branch, at `106cdc5`. Both pull requests were drafts on GitHub called "Test: ...", and are closed without merging, with their branches deleted.
+
+| Release | Run | Pull request | Result |
+|---|---|---|---|
+| uSync 17.0.0, no notes | 53313772033 | #13 | green in under a minute. The entry is the version and a link, and *Missing* says the release has no notes |
+| Automate 17.1.0 | 53313800445 | #14 | green in under a minute. The entry is the release's text, and nothing is missing |
+
+- **Checked:** both entries against the releases, and each sentence Claude added against the code at the tag, without a reviewer. All are true: uSync needs .NET 10, uSupport 17.0.0 and uSync 17.0.0, and in Automate you pick the type and the status from a dropdown or give them with a binding.
+
+## T13: Publishing a uSync or Automate release starts a draft
+
+**Not ticked yet:** it's built, and waits for the first release of each with it.
+
+- **Built:** uSupport's job from T10 as the last job in `.github/workflows/main.yml` of uSupport-uSync and uSupport-Automate, each with its own package name. Commits `5360190` on `feature/docs-workflow` in `Lantzify/uSupport-uSync`, off `v17/main`, and `5b5c5cd` in `Lantzify/uSupport-Automate`, off `master`.
+- **Tests:** none in the two repos, which have no tests for their workflow files. The job's own line was taken out of each file and run with bash and a stand-in for GitHub: 8 checks × 2 repos for S1 AC4 and AC5. The reviewer broke each file in 15 ways, and its own checks caught all of them.
+- **Review:** PASS in round 1.
+- **Not run yet:** a real release of either. It needs T12 on the docs repo's `main`, the key `DOCS_WORKFLOW_TOKEN` in both repos, and the job on `v17/main` and `master` before the release is made.
+- **Shortcuts kept:** none
+- **Edge cases left,** by the agent, the same two as for uSupport in T10:
+  - A release of uSync from `v13/main` starts no draft, since that branch doesn't have the job.
+  - A tag like `17.2.0.1` or `17.2.0-beta-1` is refused in the docs repo, and only the docs run is red. Neither repo has such a tag.
+- **Nits:** none
+
 ## Found on the way
 
 Outside the plan. For the user to go through when the last task is done.
@@ -252,3 +276,5 @@ Outside the plan. For the user to go through when the last task is done.
 - uSupport: on a site that only sends email through its own `SendEmailNotification` handler, the backoffice says an email was sent when it wasn't. `CanSendRequiredEmail()` is true, but the email goes out with `enableNotification: false` (`Services/uSupportSettingsService.cs:86`, `:125` at 17.1.0). Read in the code, not tried. No issue yet.
 - uSupport, ideas from T10: the NuGet job pastes the release's tag straight into its shell commands (`main.yml:29`, `:42`, `:53`), and the right to log in to NuGet is given to the whole workflow (`main.yml:7`) when only that job needs it.
 - uSupport, ideas from T11: on GitHub the README's captions only show when you point at a picture, so a reader sees ten pictures in a row without any words between them. And `umbraco-marketplace.json:6` has a space after the address of the author's picture.
+- uSync, from #13's *Please check*: a ticket type exported before 17.0.0 has no `DataTypeKey` in its file. Importing that file into an upgraded site clears the data type of a type that's already there (`uSupport.uSync/Serializers/TicketTypeSerializer.cs`, `DeserializeCoreAsync`, at 17.0.0). uSupport's own upgrade only fills it in once, for what's in the database. Exporting again right after the upgrade should avoid it. Read in the code, not tried. No issue yet, and the docs don't say it.
+- Automate, from #14's *Please check*: the notes for 17.1.0 only name the dropdown for the status, but the ticket type got one too.
