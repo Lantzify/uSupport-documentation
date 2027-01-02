@@ -40,6 +40,8 @@ Every trigger passes the ticket on to later steps: its ID and ticket number (e.g
 | Change Ticket Status | Moves a ticket to another status, e.g. Resolved |
 | Get Ticket | Loads a ticket so later steps can use its fields |
 
+You pick the ticket type in Create Ticket, and the status in Change Ticket Status, from a dropdown. A binding can give its name or ID instead.
+
 Changes made by an automation show up in the ticket history like any other change.
 
 Useful links:
@@ -50,3 +52,9 @@ Useful links:
 ## Changelog
 
 Every release is listed [on GitHub](https://github.com/Lantzify/uSupport-Automate/releases).
+
+---
+
+### 17.1.0
+
+- Added drop down selector for selecting ticket status
