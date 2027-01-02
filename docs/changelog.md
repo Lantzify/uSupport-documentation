@@ -6,6 +6,24 @@ nav_order: 8
 
 # Changelog
 
+## 17.1.0
+
+uSupport now tells you when a ticket email couldn't be sent.
+
+### Changes
+- "Save and send email" shows a warning when the email fails. It used to say the email was sent either way. The log has the reason.
+- A ticket's history only lists emails that were really sent.
+- A missing SMTP host counts as a failed email. Before, nothing was sent and nothing told you.
+- Saving a ticket with a status that doesn't exist, or creating one when no status is the default, now gives a clear error.
+
+### For developers
+- New `EmailSentNotification`, published after a ticket email is sent. `EmailSendingNotification` still goes out before.
+- New `TrySendEmail` on `IuSupportSettingsService`, which returns whether the email was sent. `SendEmail` still works.
+- Updating a ticket through the API returns `emailSent`.
+- `IuSupportSettingsService` and `IuSupportTicketService` have new methods. If you wrote your own version of either, add them before you upgrade.
+
+---
+
 ## 17.0.1
 
 ### What's Changed
