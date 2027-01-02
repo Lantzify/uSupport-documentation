@@ -35,9 +35,11 @@ When a ticket is edited, uSupport records history entries for ticket creation an
 * Status
 * Internal comment
 
+The history also gets an entry when a comment is added and when an email is sent.
+
 If a ticket is moved to a status where `Active` is `false`, uSupport treats it as resolved and sets the resolved date.
 
-<img src="/uSupport-documentation/assets/ticket-history.png">
+<img src="/uSupport-documentation/assets/ticket-history.png" alt="The History tab of a resolved ticket">
 
 ## Notifications
 [Read more about notifications and extension points](/uSupport-documentation/docs/extending)
@@ -50,4 +52,4 @@ If a ticket is moved to a status where `Active` is `false`, uSupport treats it a
 
 ## Screenshots
 
-<img src="/uSupport-documentation/assets/editTicket.PNG">
+<img src="/uSupport-documentation/assets/ticket-editor.png" alt="A ticket open in the uSupport section">

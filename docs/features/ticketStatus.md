@@ -57,4 +57,4 @@ Statuses can be sorted in the tree. If a status is already used by tickets, the 
 
 ## Screenshots
 
-<img src="/uSupport-documentation/assets/ticketStatus.PNG">
+<img src="/uSupport-documentation/assets/ticket-statuses.png" alt="The list of ticket statuses">

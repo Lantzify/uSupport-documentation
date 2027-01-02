@@ -2,12 +2,12 @@
 
 Signed off: 2026-12-30
 
-**7 stories, 53 criteria.** `PLAN.md`, the tests and the build log point at these ids, so they never change.
+**7 stories, 55 criteria.** `PLAN.md`, the tests and the build log point at these ids, so they never change.
 
 | Story | Criteria |
 |---|---|
 | [S1](#s1-a-release-gets-a-draft) A release gets a draft | 8 |
-| [S2](#s2-review-a-draft) Review a draft | 14 |
+| [S2](#s2-review-a-draft) Review a draft | 16 |
 | [S3](#s3-read-the-changelog) Read the changelog | 8 |
 | [S4](#s4-look-up-a-type) Look up a type | 5 |
 | [S5](#s5-recognise-the-screens) Recognise the screens | 6 |
@@ -71,11 +71,11 @@ As the maintainer of the packages, I want a draft to say what changed and what i
   When the draft opens\
   Then the question is under *Please check*
 - **AC4** Nothing is unclear\
-  Given a release Claude is sure about, with every public type on a page\
+  Given a release Claude is sure about, with every new public type on a page\
   When its draft opens\
   Then it has no *Please check* part
-- **AC5** A type that no page shows\
-  Given a release with a public type that no page shows\
+- **AC5** A new type that no page shows\
+  Given a release with a public type that is new in the release and that no page shows\
   When its draft opens\
   Then the type is named under *Please check*
 - **AC6** No page needs changing\
@@ -117,6 +117,14 @@ As the maintainer of the packages, I want a draft to say what changed and what i
   Given a run that has reached Claude's step\
   When the step looks for a key that can change a repo\
   Then there is none, in its environment or on disk
+- **AC15** The built site fails a check\
+  Given changes that remove one of today's page addresses\
+  When the draft opens\
+  Then *Missing* says the built site failed its checks, with a link to the log
+- **AC16** A test run isn't merged by mistake\
+  Given a run started from another branch than `main`\
+  When its pull request opens\
+  Then it says it's a test, and GitHub doesn't let me merge it until I mark it ready
 
 ## S3: Read the changelog
 
@@ -246,7 +254,7 @@ As a developer still on Umbraco 13, I want the docs for uSupport 2.x, so that I 
 - **AC7** Where settings are edited\
   Given the 2.x pages\
   When I read how to change a setting\
-  Then they say it's done in the backoffice, and that `appsettings.json` is only read once, when upgrading to 2.4.0
+  Then they say it's done in the backoffice, and that `appsettings.json` is only read once, the first time 2.4.0 or later starts
 - **AC8** Existing links\
   Given a docs page address that works today\
   When I open it after the change\
@@ -295,15 +303,16 @@ Every *Done when* line in the brief, and every rule and target in the spec, with
 | Spec | R3 The entry is the release text, and older entries stay | S3 AC1, AC2, AC5, AC6 |
 | Spec | R4 Where entries go | S3 AC3, AC4 |
 | Spec | R5 Listings show the members at the tag | S4 AC1, AC2, AC4, AC5 |
-| Spec | R6 A type that no page shows is named | S2 AC5 |
+| Spec | R6 A new type that no page shows is named | S2 AC5 |
 | Spec | R7 A picture is replaced only when the screen looks different | S5 AC2 |
 | Spec | R8 A failed part doesn't stop the draft | S2 AC10, AC11 |
-| Spec | R9 The draft says when the site can't be built | S2 AC12 |
+| Spec | R9 The draft says when the site can't be built or fails its checks | S2 AC12, AC15 |
 | Spec | R10 Claude can only read and edit the docs | S2 AC13, AC14 |
 | Spec | R11 An existing draft is left alone | S1 AC6 |
 | Spec | R12 A failure never stops NuGet | S1 AC7 |
-| Spec | R13 The 2.x pages are the 2.4.1 docs, with one correction | S6 AC6, AC7 |
+| Spec | R13 The 2.x pages are the 2.4.1 docs, with two corrections | S6 AC6, AC7 |
 | Spec | R14 README and Marketplace show the docs pictures | S5 AC4, AC5, AC6 |
-| Spec | R15 Today's docs links still work | S6 AC8, AC9 |
+| Spec | R15 Today's docs links still work | S6 AC8, AC9; S2 AC15 |
+| Spec | R16 A test run can't be merged by mistake | S2 AC16 |
 | Spec | Target: a draft within an hour | S1 AC3 |
 | Spec | Target: a second run changes no pictures | S5 AC3 |

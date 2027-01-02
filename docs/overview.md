@@ -15,7 +15,7 @@ uSupport targets modern Umbraco installs and adds both an editor-facing ticket d
 | 17.x | 17 | `net10.0` |
 | 2.x | 13 | `net8.0` |
 
-This documentation covers uSupport 17 for Umbraco 17. Sites still on Umbraco 13 should stay on uSupport 2.x.
+This documentation covers uSupport 17 for Umbraco 17. Sites still on Umbraco 13 should stay on uSupport 2.x. Its docs are under [uSupport 2.x (Umbraco 13)](/uSupport-documentation/docs/2.x/2.x/).
 
 ### Upgrading from 2.x
 

@@ -14,11 +14,162 @@ What each task built and how its review went, newest last. A task's commit has i
 
 ## T2: A run started by hand for 17.1.0 opens a draft with a new dashboard picture
 
-**Not ticked yet:** S1 AC2 is only proven by a run on GitHub, after this is merged to `main`. Then: the first run opens the draft, and a second one, after merging it into `feature/docs-workflow`, changes no picture.
+**Ticked 2027-01-01:** S1 AC2 is proven by two runs on GitHub for 17.1.0, after the merge to `main` (#2). The first opened the draft (#3). The second was started from the draft's own branch, so nothing had to be merged, and changed no picture. #3 was closed without merging, so `assets/dashboard.png` isn't in the repo yet.
 
 - **Built:** `draft-docs.yml` with a picture job and a job that opens the pull request, and the dashboard picture test in `screenshots/`.
-- **Tests:** no automated test for S1 AC2. Checked on Windows against uSupport 17.1.0: the picture is taken, reruns on a fresh database don't change it, and a changed one is replaced. The tag check takes good tags and refuses bad ones. The step that opens the draft has only been read, not run.
+- **Tests:** no automated test for S1 AC2. Checked on Windows against uSupport 17.1.0: the picture is taken, reruns on a fresh database don't change it, and a changed one is replaced. The tag check takes good tags and refuses bad ones.
 - **Review:** PASS in round 2. Round 1: the picture job could write to the cache the publishing jobs use, and the picture test started with a revoked login.
 - **Shortcuts kept:** up to three tries on the demo site's login, as `ARCHITECTURE.md` chose. The first try hung in 3 of 4 fresh starts in the last review.
 - **Edge cases left:** a run started from a tag instead of a branch pushes the draft branch but can't open the pull request. If opening it fails, the branch has to be deleted before the next run.
 - **Nits:** none
+
+## T3: The draft adds the changelog entry, copied from the GitHub release
+
+- **Built:** `scripts/release-content.mjs`, which copies a release's notes into `docs/changelog.md` in version order. `draft-docs.yml` runs it and shows a *Missing* part when the release has no notes. The 17.0.0 entry has the email template warning.
+- **Tests:** 15, for all seven criteria, run by `ci.yml`. Two of them start the script the way the workflow does.
+- **Review:** PASS in round 2. Round 1: no test started the script the way the workflow does, so the part that writes the files could break unnoticed.
+- **Not run yet:** the run for 17.1.0 on GitHub, which needs the branch pushed. The workflow's own steps were run locally with the real releases and a stand-in for opening the pull request.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: HTML in release notes goes on the site as it is, scripts included.
+  - By the user: a bold or code line underlined with dashes, a title underlined with a single dash, and a heading inside a quote or list stay as large as the version heading.
+  - By the user: a compare address (`17.0.0...17.0.1`) followed by a full stop gets a broken link, and one in brackets or bold shows wrong.
+  - By the user: for a release without notes whose entry is already written, *Missing* still says the entry only links to the release.
+  - By the agent: no test covers adding the first entry to a page without any (`scripts/release-content.mjs:21`). T12 is the first task that needs it, so its test goes there.
+- **Nits:**
+  - `scripts/release-content.mjs:38`: the comment says what the code does. Remove it, or give the check a name.
+  - `scripts/release-content.mjs:12`, `:14`, `:15`, `:21` and its test: keeping Windows line endings only matters when the script is run by hand on Windows, so it can go.
+  - `scripts/release-content.test.mjs:110`: the comment repeats the code. Remove it.
+
+## T4: The draft updates the code listings and names types that no page shows
+
+- **Built:** the listing part of `scripts/release-content.mjs`. It cuts each listed type out of the release's source, and names new public types that no page shows. `draft-docs.yml` checks out the release and the one before it, and shows a *Please check* part. `tables.md` links to `uSupportTypeBase`. The warning in the 17.0.0 changelog entry says who it applies to.
+- **Tests:** 19, for all six criteria, one of them over 6 kinds of unreadable file. On the real source, 17.1.0 updates 11 listings and names `EmailSentNotification` and `uSupportTicketHistoryHelper`. 17.0.1 updates 5 and names none.
+- **Review:** PASS in round 3. Round 1 passed with four gaps you chose to fix. Round 2: files that mix tabs and spaces gave unevenly indented listings. Umbraco's own source, about 6,000 types, was used to look for wrong cuts.
+- **Changed from the plan:** only types that are new in the release are named, not every type that no page shows. You decided this, and R6, S2 AC4 and S2 AC5 have the new wording.
+- **Not run yet:** the run for 17.1.0 on GitHub, which needs the branch pushed.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: a brace as text inside an interpolated string can cut a listing short without the draft saying so.
+  - By the user: a comment on the same line as the opening brace leaves the listing indented.
+  - By the agent: in a text over several lines that is indented less than the first member, the inner indentation is lost. No uSupport file has such a text.
+- **For later tasks:** T6 adds `docs/2.x/` and T12 adds changelogs to two pages. Neither should count as a page that shows a type (`scripts/release-content.mjs:191`).
+- **Nits:**
+  - `scripts/release-content.test.mjs:348`: no test says that a type with a single `partial` declaration is still cut.
+  - `scripts/release-content.mjs:96`: call `halves` `partialFiles`, and remove the comment above it.
+  - `scripts/release-content.mjs:98`: when a broken file hides a listed type, the draft names the file and also says the type wasn't found. The second line is misleading.
+  - `scripts/release-content.mjs:73`: nothing imports `releaseBefore`, so it needs no `export`.
+  - `scripts/release-content.mjs`, `cutUp`: the handling of a byte order mark and Windows line endings changes no test and no listing. It can go.
+  - `scripts/release-content.mjs`, above `cutUp`, and `draft-docs.yml:117`: both comments repeat the code. Remove them.
+  - `scripts/release-content.test.mjs:139`: the files are shortened, not "real files". Say "Shortened from".
+
+## T5: Claude edits the affected pages, and the draft says what changed and what to check
+
+- **Built:** Claude's step in `draft-docs.yml`, limited to reading the docs and editing the pages, with its prompt in `scripts/draft-prompt.md`. `release-content.mjs` puts together the prompt and the pull request text, with *What changed* and *Please check*.
+- **Tests:** 15, for all seven criteria. What depends on Claude was run for real on this machine: 17.1.0 twice, a made-up release that changes no page, and twice with a prompt that tried to get out. All page edits for 17.1.0 were true to the source.
+- **Review:** PASS in round 3, and again after the log line you asked for. Round 1: the draft named a type that Claude had just described, and titles and file names could notify people. Round 2: an issue number or address after an underscore was still a link.
+- **Not run yet:** the run for 17.1.0 on GitHub. It needs the branch pushed and the secret `CLAUDE_CODE_OAUTH_TOKEN` in the docs repo. Symlinks inside a release were only checked by reading.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: a release as big as 17.0.0 may be too much for Claude to read. Until T8, no draft opens then. After T8 it comes without page edits.
+  - By the agent: a question that starts with a list or quote marker and then an unclosed code block shows as an empty box.
+  - By the agent: commit ids and security advisory numbers still become links, but only to GitHub's own pages.
+- **For later tasks:**
+  - T6: Claude must not edit `docs/2.x/`, which is frozen.
+  - T8: if Claude gives five answers in the wrong form, its step fails. The JSON it leaves then has no `structured_output`, and the script handles that.
+  - T12: Claude must leave the changelogs on the uSync and Automate pages alone.
+- **Nits:**
+  - `scripts/release-content.mjs:223`: the test already fails without what this comment protects. Remove it.
+  - `scripts/release-content.test.mjs:681` and `:599`: both comments repeat ones in the script. Remove them.
+  - `scripts/release-content.mjs:109`: no test fails if the cleaning is taken out of the "has a listing but wasn't found" line.
+
+## T6: Umbraco 13 users can open the 2.x pages, and today's page addresses are guarded
+
+- **Built:** nine pages in `docs/2.x/` from commit `4310a10`, with a page for their sidebar group and the old pictures in `assets/2.x/`. A link on the Overview page. `scripts/site.test.mjs` checks the built site in `ci.yml`, with today's addresses in `scripts/live-addresses.txt`. The 2.x pages don't count as showing a type, and Claude can't edit them.
+- **Tests:** 11: ten on the built site, for all nine criteria and R13, and one in the script's tests for S2 AC5. S2 AC13's test now covers `docs/2.x/` too.
+- **Review:** PASS in round 1, and again after the two corrections you chose. The search, the links and the pictures were also checked in a browser.
+- **Changed from the plan:** two corrections in the old text instead of one. R13 and S6 AC7 have the new wording.
+- **Shortcuts kept:** none
+- **Edge cases left:** none
+- **Nits:** none
+
+## T7: All ten pictures are taken, and the docs pages use them
+
+### First part: the picture tests
+
+- **Built:** the other nine tests in `screenshots/`, with made-up sample tickets. Every test saves the login when it's done.
+- **Tests:** nine picture tests, run on Windows against uSupport 17.1.0, each run on a fresh database. A second run replaces nothing, a changed word replaces only that screen's picture, and with one broken screen the other nine still come.
+- **Review:** PASS in round 2. Round 1: no test saved the login, so Umbraco cancelled it during the run.
+- **Shortcuts kept:** none new. The login's three tries from T2 were needed once in the reviewer's first seven full runs.
+- **Edge cases left:**
+  - By the agent: if the browser itself crashes in the middle of a test, the login isn't saved, and the next test may have to log in again.
+- **Nits:** none
+
+### The first run on GitHub with T3, T4, T5 and T7
+
+- **Run:** 53214746618 for 17.1.0, from `831d021`, 4 minutes. It opened pull request #4 into `feature/docs-workflow`. Only its ten pictures are used. #4 was merged on GitHub all the same, and the rest of it is taken out again.
+- **Checked:** PASS. The changelog entry equals the release, all 13 listings equal the source, every sentence Claude wrote is true, the ten pictures are right, and the log shows no secret.
+- **Found:**
+  - GitHub holds back `ci.yml` on a pull request made by a workflow until someone clicks *Approve workflows to run*. Without that click, `scripts/site.test.mjs` doesn't run before a merge. T8 runs it in the draft job.
+  - `draft-docs.yml:48`: `actions/setup-dotnet@v4` targets Node 20, which GitHub has deprecated. Fixed below.
+  - `draft-docs.yml`, *Install Claude Code*: npm warns that the package's install script isn't on its allow list. Fixed below.
+
+### Second part: the pages use the pictures
+
+- **Built:** the ten pictures from #4, each on at least one page, with alt texts. The nine old ones are deleted. The home page has six steps instead of seven, and the extra field is no longer a step of its own. The Settings, Comments and Tickets pages say who gets comment emails and what the history shows.
+- **Tests:** 1, for S5 AC1, on the built site: every picture the tests take is shown on a page, and no page outside 2.x points to a missing one.
+- **Review:** PASS in round 2. Round 1: step 3 on the home page said to click **Create ticket** before it mentioned the extra field, which can't be filled in afterwards.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the agent: the new test only sees `<img src="...">` with `src` first (`scripts/site.test.mjs:121`). Every page writes it that way today.
+- **For later tasks:** T9: the 17.1.0 draft also edits `docs/features/settings.md`, right below the new picture. It's made after this is merged, so there's no conflict. Check that it also adds `EmailSentNotification` to the new list under *Built-in history handling*.
+- **Nits:**
+  - `index.md:42`: the picture of the extra field shows an empty title, so its **Create ticket** button is grey. The test could fill in title and summary first.
+
+### Fixes the user approved before the second run
+
+- **Built:** the Extending page says when `TicketHistoryNotification` is published, and which notifications the history listens to. The Settings and Comments pages say that only comments added in the backoffice send an email. `actions/setup-dotnet` and the three actions in `pages.yml` are on versions that don't use Node 20. npm is told that Claude Code may run its install script.
+- **Tests:** none new. The test that pins the install line now also checks that only that package is allowed.
+- **Review:** PASS twice: the fixes, then three more sentences the first review pointed out.
+- **Not tried on GitHub yet:** `pages.yml`, which runs on the next merge to `main`. Three public sites already deploy with the same versions.
+- **Edge cases left:** none
+- **Nits:**
+  - `docs/features/settings.md:17`, `:35` and `:78`: only tickets created in the backoffice send an email. Those from uSupport Automate don't.
+  - `docs/extending.md:17`: `UpdateTicketResolvedNotification` is published on every save of a ticket with a non-active status, not only when it's moved to one.
+
+### The second run on GitHub
+
+- **Run:** 53221546538 for 17.1.0, from `89fd15c`. Pull request #5, closed without merging.
+- **Result:** PASS for S5 AC3: no picture changed. The new `setup-dotnet` and the install line work, and both warnings are gone. Claude added `EmailSentNotification` to the history list too.
+
+## T8: A draft with a failed part still comes, and a second run leaves an open draft alone
+
+- **Built:** in `draft-docs.yml`, a first job that stops the run when the draft exists, and a second look in the draft job. A failed part no longer stops the draft: *Missing* names it, and the last step turns the run red. `scripts/site.test.mjs` runs on the built site. When Claude fails, its page edits are put back and the log says why. `release-content.mjs` copies the changelog and the listings in two separate steps. The picture tests list the pictures they took. Added after the review, for the user: a run from another branch than `main` opens its pull request as a draft on GitHub that says it's a test (S2 AC16).
+- **Tests:** 30 new, 85 in all. They run the workflow's own lines with bash, with a stand-in for GitHub. The picture tests were run against uSupport 17.1.0, once with everything working and once with one broken screen.
+- **Review:** PASS in round 3, and PASS in round 1 for S2 AC16.
+  - Round 1: 12 of 28 deliberate breaks got past the tests. The log didn't say why Claude failed. *Re-run failed jobs* with an open draft ended in a git error.
+  - Round 2: the test of a refused push would probably fail on a fast machine, where two commits made in the same second were the same commit.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the agent: the picture job's own limit of 30 minutes isn't tried. The step's limit of 20 minutes comes first.
+  - By the agent: when pictures were taken but GitHub can't hand them over, the draft says they couldn't be taken.
+  - By the agent: a new page Claude makes in `docs/vendor/` isn't put back. Git ignores that folder, so the page can't reach the draft.
+  - By the agent: if the push works but the pull request can't be opened, the next run says to close the draft and delete the branch. There's only the branch to delete.
+  - By the agent: on Windows the script's tests need Git Bash. From PowerShell, five of them fail.
+- **Nits:**
+  - `scripts/release-content.test.mjs:972`: comparing with `refs/heads/main*` instead of the exact name gets past the tests. Add `refs/heads/main-test` and `refs/heads/not-main` to the list.
+
+### The tests on GitHub
+
+From temporary branches off `0369657`, all deleted again. Pull requests #6, #7 and #8 were drafts on GitHub called "Test: ...", and are closed without merging.
+
+| Test | Run | Result |
+|---|---|---|
+| Nothing broken, started twice at once | 53262003592, 53262003495 | one made #7 with no *Missing*, the other stopped: there's already a draft |
+| A new run while #7 is open and edited | 53262557362 | green in 8 seconds, nothing done, the edit is still there |
+| A broken picture and a renamed page | 53262622021 | #8 names both, and no other picture changed |
+| *Re-run failed jobs* on that run | the same, attempt 2 | red, #8 is unchanged |
+| A wrong login and a page that breaks the build, for 17.0.1 | 53262003791 | #6 names both, and the log says what to do about the login |
+
+- **Not tried on GitHub:** the time limits, and a pull request that can't be opened after the push.
+- **For T9:** the 17.0.1 draft says that the new ticket email couldn't be taken, and its run is red. The demo site at 17.0.1 doesn't make the folder for test emails. 17.1.0's does. The other nine pictures are the same in both versions.

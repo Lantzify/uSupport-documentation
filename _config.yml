@@ -43,6 +43,7 @@ kramdown:
 
 permalink: /uSupport-documentation/
 
-# The picture tests are for the draft workflow, not the site
+# The picture tests and scripts are for the draft workflow, not the site
 exclude:
   - screenshots/
+  - scripts/

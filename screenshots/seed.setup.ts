@@ -1,6 +1,7 @@
 import { expect, Page, test as setup } from '@playwright/test';
 import { ADMIN_STATE } from '../playwright.config';
-import { TICKETS, TICKETS_OVERVIEW, createTicket } from '../tests/helpers';
+import { TICKETS_OVERVIEW, createTicket } from '../tests/helpers';
+import { TICKETS } from './tickets';
 
 setup('seed tickets', async ({ page }) => {
   setup.setTimeout(180_000);
@@ -16,17 +17,14 @@ setup('seed tickets', async ({ page }) => {
   }
 
   await openTicket(page, TICKETS.systemError.title);
-  await page.getByTestId('workspace:usupport-ticket').getByLabel('Status').selectOption('Resolved');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('uui-toast-notification').getByText('Ticket saved')).toBeVisible();
+  await setStatus(page, 'In progress');
+  await setStatus(page, 'Resolved');
 
   await openTicket(page, TICKETS.generalQuestion.title);
-  await page.getByTestId('workspace:usupport-ticket').getByLabel('Status').selectOption('In progress');
-  await page.getByRole('button', { name: 'Save and send email' }).click();
-  await expect(page.locator('uui-toast-notification').getByText('email sent to the author')).toBeVisible();
+  await setStatus(page, 'In progress');
 
   const comments = page.locator('usupport-comments');
-  await comments.getByRole('textbox').fill('We are planning the upgrade for next month.');
+  await comments.getByRole('textbox').fill('We would like the Swedish pages to be live before the summer, if that is possible.');
   await comments.getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(comments.locator('.comment')).toHaveCount(1);
 
@@ -37,4 +35,12 @@ async function openTicket(page: Page, title: string) {
   await page.goto(TICKETS_OVERVIEW);
   await page.locator('usupport-tickets-table[list="active"]').getByRole('cell', { name: title }).click();
   await expect(page.getByTestId('workspace:usupport-ticket').getByLabel('Type')).toBeVisible();
+}
+
+// A reload after each save, so the next one can't match the message from this one
+async function setStatus(page: Page, status: string) {
+  await page.reload();
+  await page.getByTestId('workspace:usupport-ticket').getByLabel('Status').selectOption(status);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('uui-toast-notification').getByText('Ticket saved')).toBeVisible();
 }

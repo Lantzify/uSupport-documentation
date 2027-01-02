@@ -22,11 +22,13 @@ Used for `Author` on tickets and `User` on comments and history. It replaces Umb
 ```
 
 ## uSupportTicketType
+Also has the fields of [uSupportTypeBase](#usupporttypebase).
 ```c#
 {% include usupport/uSupportTicketType.cs -%}
 ```
 
 ## uSupportTicketStatus
+Also has the fields of [uSupportTypeBase](#usupporttypebase).
 ```c#
 {% include usupport/uSupportTicketStatus.cs -%}
 ```

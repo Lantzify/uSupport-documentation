@@ -12,11 +12,11 @@ Comments make it possible to continue the conversation after a ticket has been c
 
 Comments are stored against a specific ticket and returned in reverse chronological order, with the newest comment first.
 
-When a comment is added:
+When a comment is added in the backoffice:
 
 * The ticket's `LastUpdatedBy` value is updated
 * The ticket's `LastUpdated` timestamp is refreshed
-* uSupport can send an update email to the address configured in [TicketUpdateEmail](/uSupport-documentation/docs/features/settings/#ticketupdateemail)
+* If `SendEmailOnTicketComment` is `true`, uSupport sends an update email to the ticket author, or to [TicketUpdateEmail](/uSupport-documentation/docs/features/settings/#ticketupdateemail) when the author wrote the comment
 
 Comments are the public conversation attached to a ticket. Staff-only notes belong in the ticket's `InternalComment` field instead.
 

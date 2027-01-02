@@ -18,11 +18,10 @@ permissions:
   contents: read
 
 jobs:
-  # Runs the package's own code, so it gets no keys and no cache: it can't change the repo or the live site
-  pictures:
+  check:
     runs-on: ubuntu-latest
-    cache-mode: none
-    timeout-minutes: 30
+    outputs:
+      draft: ${{ steps.draft.outputs.exists }}
     steps:
       - name: Check the tag
         env:
@@ -32,6 +31,29 @@ jobs:
             echo "::error::The tag must look like 17.1.0"
             exit 1
           fi
+      - name: Look for a draft
+        id: draft
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: &look-for-draft |
+          branch="draft/$PACKAGE-$TAG"
+          found=$(git ls-remote --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/heads/$branch")
+          if [[ -n $found ]]; then
+            echo "::notice::There's already a draft for $PACKAGE $TAG, so nothing is done and it's left as it is. To make a new one, close it and delete the branch $branch."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Runs the package's own code, so it gets no keys and no cache: it can't change the repo or the live site
+  pictures:
+    needs: check
+    if: needs.check.outputs.draft == 'false'
+    runs-on: ubuntu-latest
+    cache-mode: none
+    timeout-minutes: 30
+    steps:
       - name: Checkout the docs
         uses: actions/checkout@v6
         with:
@@ -45,7 +67,7 @@ jobs:
           path: package
           persist-credentials: false
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       - name: Setup Node.js
@@ -68,6 +90,8 @@ jobs:
           npx playwright install --with-deps chromium
         working-directory: package/src/uSupport.E2E
       - name: Take the pictures
+        # Less than the job's, so the pictures taken before a hang are still uploaded
+        timeout-minutes: 20
         env:
           PICTURES: ${{ github.workspace }}/docs-repo/assets
         run: |
@@ -75,51 +99,227 @@ jobs:
           npx playwright test -c docs/docs.config.ts --update-snapshots=changed
         working-directory: package/src/uSupport.E2E
       - name: Upload the pictures
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: pictures
-          path: docs-repo/assets/*.png
+          path: |
+            docs-repo/assets/*.png
+            docs-repo/assets/taken.txt
           if-no-files-found: error
 
+  # A part that fails doesn't stop the draft: its step goes on, and the draft names it under Missing
   draft:
-    needs: pictures
+    needs: [check, pictures]
+    if: ${{ !cancelled() && needs.check.outputs.draft == 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
+      # "Re-run failed jobs" keeps the check job's old answer, so look again before any work
+      - name: Look for a draft again
+        id: draft
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: *look-for-draft
+      - name: Stop when there's a draft
+        if: steps.draft.outputs.exists == 'true'
+        run: |
+          echo "::error::No new draft was made, so this run shows as failed."
+          exit 1
       - name: Checkout
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # Only read as text: this job can change the repo, so nothing in it is built or run
+      - name: Checkout the release
+        uses: actions/checkout@v6
+        with:
+          repository: Lantzify/${{ inputs.package }}
+          ref: refs/tags/${{ inputs.tag }}
+          path: package
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Find the release before
+        id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release list --repo "Lantzify/$PACKAGE" --exclude-drafts --limit 1000 --json tagName > "$RUNNER_TEMP/releases.json"
+          before=$(node scripts/release-content.mjs --before "$TAG" "$RUNNER_TEMP/releases.json")
+          echo "tag=$before" >> "$GITHUB_OUTPUT"
+      # Only read as text, like the release itself
+      - name: Checkout the release before
+        if: steps.before.outputs.tag
+        uses: actions/checkout@v6
+        with:
+          repository: Lantzify/${{ inputs.package }}
+          ref: refs/tags/${{ steps.before.outputs.tag }}
+          path: package-before
+          persist-credentials: false
       - name: Setup Ruby
+        id: ruby
+        continue-on-error: true
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3' # Not needed with a .ruby-version file
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
           cache-version: 0 # Increment this number if you need to re-download cached gems
       - name: Download the pictures
+        id: download
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: pictures
           path: assets
-      - name: Build with Jekyll
-        run: bundle exec jekyll build
-      - name: Open the draft
+      - name: Set the list of pictures aside
+        run: |
+          if [[ -f assets/taken.txt ]]; then mv assets/taken.txt "$RUNNER_TEMP/"; fi
+      - name: Get the release
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ inputs.package }}
           TAG: ${{ inputs.tag }}
+          BEFORE: ${{ steps.before.outputs.tag }}
         run: |
-          git add assets
+          gh release view "$TAG" --repo "Lantzify/$PACKAGE" --json body,tagName,url > "$RUNNER_TEMP/release.json"
+          mv package "$RUNNER_TEMP/package" # Or the site build would take it for pages
+          if [[ -n $BEFORE ]]; then mv package-before "$RUNNER_TEMP/package-before"; fi
+      - name: Copy the changelog entry
+        id: changelog
+        continue-on-error: true
+        run: node scripts/release-content.mjs --changelog "$RUNNER_TEMP/release.json" "$RUNNER_TEMP"
+      - name: Copy the code listings
+        id: listings
+        continue-on-error: true
+        env:
+          PACKAGE: ${{ inputs.package }}
+          BEFORE: ${{ steps.before.outputs.tag }}
+        run: node scripts/release-content.mjs --listings "$RUNNER_TEMP" "$RUNNER_TEMP/package/src/$PACKAGE" ${BEFORE:+"$RUNNER_TEMP/package-before/src/$PACKAGE"}
+      - name: Install Claude Code
+        id: install
+        continue-on-error: true
+        run: npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.358
+      # git compares a link in the release as a link, so it can't pull another file into the prompt
+      - name: Put together what Claude gets
+        id: prompt
+        continue-on-error: true
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+          BEFORE: ${{ steps.before.outputs.tag }}
+        run: |
+          if [[ -n $BEFORE ]]; then
+            (cd "$RUNNER_TEMP" && git diff --no-index --no-ext-diff --no-textconv -U10 "package-before/src/$PACKAGE" "package/src/$PACKAGE" > code.diff) || [[ $? == 1 ]]
+          fi
+          node scripts/release-content.mjs --prompt "$PACKAGE" "$TAG" "$RUNNER_TEMP" $BEFORE > "$RUNNER_TEMP/prompt.md"
+      # The release's text is in the prompt, so treat this step as if that text runs it: no other secret, and no tool beyond these
+      - name: Let Claude edit the pages
+        id: claude
+        # A runner can come with its own Claude Code, which isn't the version the limits were tested on
+        if: steps.install.outcome == 'success' && steps.prompt.outcome == 'success'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DISABLE_AUTOUPDATER: 1
+        timeout-minutes: 20
+        run: |
+          exec claude -p --restricted --safe-mode --strict-mcp-config --tools Read,Edit,Glob,Grep \
+            --permission-mode dontAsk --permission-prompts none --no-session-persistence \
+            --allowedTools 'Edit(/index.md)' 'Edit(/docs/**/*.md)' \
+            --disallowedTools 'Edit(/docs/changelog.md)' 'Edit(/docs/2.x/**)' \
+            --output-format json \
+            --json-schema '{"type":"object","additionalProperties":false,"required":["pages","pleaseCheck"],"properties":{"pages":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["page","change"],"properties":{"page":{"type":"string"},"change":{"type":"string"}}}},"pleaseCheck":{"type":"array","items":{"type":"string"}}}}' \
+            < "$RUNNER_TEMP/prompt.md" > "$RUNNER_TEMP/claude.json"
+      # Half an edit is worse than none, and the draft says the pages weren't edited
+      - name: Put back the pages Claude changed
+        if: steps.claude.outcome == 'failure'
+        run: |
+          git checkout -q -- index.md docs ':!docs/changelog.md'
+          git clean -qfd -- docs
+      - name: Log why Claude failed
+        if: steps.claude.outcome == 'failure'
+        run: node scripts/release-content.mjs --why "$RUNNER_TEMP/claude.json"
+      - name: Build with Jekyll
+        id: build
+        continue-on-error: true
+        run: bundle exec jekyll build
+      - name: Check the built site
+        id: checks
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: node --test scripts/site.test.mjs
+      - name: Open the draft
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHANGELOG_STEP: ${{ steps.changelog.outcome }}
+          LISTINGS_STEP: ${{ steps.listings.outcome }}
+          PAGES_STEP: ${{ steps.claude.outcome }}
+          BUILD_STEP: ${{ steps.build.outcome }}
+          CHECKS_STEP: ${{ steps.checks.outcome }}
+        run: |
+          git add assets docs _includes index.md
           if git diff --cached --quiet; then
             echo "::notice::Nothing changed, so there's no draft."
             exit 0
           fi
-          branch="draft/$PACKAGE-$TAG"
+          git diff --cached --name-only -z > "$RUNNER_TEMP/changed.txt"
           title="Docs for $PACKAGE $TAG"
+          flags=()
+          # The whole ref, as a tag can be called main too
+          if [[ $GITHUB_REF != refs/heads/main ]]; then
+            export TEST_RUN=1
+            title="Test: $title"
+            flags=(--draft)
+          fi
+          node scripts/release-content.mjs --draft "$TAG" "$RUNNER_TEMP" > "$RUNNER_TEMP/body.md"
+          branch="draft/$PACKAGE-$TAG"
           git switch -c "$branch"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "$title"
           gh auth setup-git
-          git push origin "$branch"
-          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body "Merging this puts it on the live site."
+          git push origin "$branch" || { echo "refused=true" >> "$GITHUB_OUTPUT"; exit 1; }
+          gh pr create "${flags[@]}" --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+      # Another run can push the branch after this one looked for it. A refused push leaves theirs as it is
+      - name: Look for a draft that got there first
+        if: failure() && steps.open.outputs.refused
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TAG: ${{ inputs.tag }}
+        run: *look-for-draft
+      # The steps above went on after failing, so without this the run would look like it worked
+      - name: Show that a part failed
+        if: steps.download.outcome == 'failure' || steps.changelog.outcome == 'failure' || steps.listings.outcome == 'failure' || steps.claude.outcome != 'success' || steps.build.outcome == 'failure' || steps.checks.outcome == 'failure'
+        env:
+          RUBY: ${{ steps.ruby.outcome }}
+          DOWNLOAD: ${{ steps.download.outcome }}
+          CHANGELOG: ${{ steps.changelog.outcome }}
+          LISTINGS: ${{ steps.listings.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          PROMPT: ${{ steps.prompt.outcome }}
+          CLAUDE: ${{ steps.claude.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          CHECKS: ${{ steps.checks.outcome }}
+        run: |
+          failed=
+          [[ $RUBY == failure ]] && failed+=', Setup Ruby'
+          [[ $DOWNLOAD == failure ]] && failed+=', Download the pictures'
+          [[ $CHANGELOG == failure ]] && failed+=', Copy the changelog entry'
+          [[ $LISTINGS == failure ]] && failed+=', Copy the code listings'
+          [[ $INSTALL == failure ]] && failed+=', Install Claude Code'
+          [[ $PROMPT == failure ]] && failed+=', Put together what Claude gets'
+          [[ $CLAUDE == failure ]] && failed+=', Let Claude edit the pages (see Log why Claude failed)'
+          [[ $BUILD == failure ]] && failed+=', Build with Jekyll'
+          [[ $CHECKS == failure ]] && failed+=', Check the built site'
+          echo "::error::These steps failed: ${failed#, }. The draft, if there is one, names what that left out under Missing."
+          exit 1
