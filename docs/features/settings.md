@@ -11,7 +11,7 @@ Settings are stored in the database and edited under **uSupport > Settings** in 
 
 <img src="/uSupport-documentation/assets/settings.png" alt="The Settings page with the email settings">
 
-For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks the configured SMTP `From` address before sending.
+For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks the configured SMTP `From` address, and that an SMTP host or pickup directory is set, before sending. A failed email is written to the log.
 
 ## SendEmailOnTicketCreated
 Controls whether an email should be sent when a new ticket is created.
@@ -77,7 +77,7 @@ The package uses these settings in three different flows:
 
 * **Create ticket**: if `SendEmailOnTicketCreated` is `true`, an email is sent to `TicketUpdateEmail`
 * **Add comment** in the backoffice: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
-* **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author
+* **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author. A warning is shown if it isn't sent
 
 ## References
 - [IuSupportSettingsService](/uSupport-documentation/docs/references/services#iusupportsettingsservice)
