@@ -134,7 +134,7 @@ test('ticket-types', async ({ page }) => {
 
 test('ticket-statuses', async ({ page }) => {
   await openSupport(page, '/umbraco/section/usupport/workspace/usupport-ticket-status-root/');
-  await expect(page.locator('uui-table-row')).toHaveCount(4);
+  await expect(page.locator('uui-table-row')).toHaveCount(5);
   await expect(page).toHaveScreenshot('ticket-statuses.png');
 });
 
