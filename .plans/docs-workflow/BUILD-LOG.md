@@ -146,9 +146,9 @@ What each task built and how its review went, newest last. A task's commit has i
 
 **Not ticked yet.** It's built and reviewed. What's left is four tests on GitHub, where parts fail on purpose.
 
-- **Built:** in `draft-docs.yml`, a first job that stops the run when the draft exists, and a second look in the draft job. A failed part no longer stops the draft: *Missing* names it, and the last step turns the run red. `scripts/site.test.mjs` runs on the built site. When Claude fails, its page edits are put back and the log says why. `release-content.mjs` copies the changelog and the listings in two separate steps. The picture tests list the pictures they took.
-- **Tests:** 28 new, 83 in all. They run the workflow's own lines with bash, with a stand-in for GitHub. The picture tests were run against uSupport 17.1.0, once with everything working and once with one broken screen.
-- **Review:** PASS in round 3.
+- **Built:** in `draft-docs.yml`, a first job that stops the run when the draft exists, and a second look in the draft job. A failed part no longer stops the draft: *Missing* names it, and the last step turns the run red. `scripts/site.test.mjs` runs on the built site. When Claude fails, its page edits are put back and the log says why. `release-content.mjs` copies the changelog and the listings in two separate steps. The picture tests list the pictures they took. Added after the review, for the user: a run from another branch than `main` opens its pull request as a draft on GitHub that says it's a test (S2 AC16).
+- **Tests:** 30 new, 85 in all. They run the workflow's own lines with bash, with a stand-in for GitHub. The picture tests were run against uSupport 17.1.0, once with everything working and once with one broken screen.
+- **Review:** PASS in round 3, and PASS in round 1 for S2 AC16.
   - Round 1: 12 of 28 deliberate breaks got past the tests. The log didn't say why Claude failed. *Re-run failed jobs* with an open draft ended in a git error.
   - Round 2: the test of a refused push would probably fail on a fast machine, where two commits made in the same second were the same commit.
 - **Shortcuts kept:** none
@@ -159,5 +159,4 @@ What each task built and how its review went, newest last. A task's commit has i
   - By the agent: if the push works but the pull request can't be opened, the next run says to close the draft and delete the branch. There's only the branch to delete.
   - By the agent: on Windows the script's tests need Git Bash. From PowerShell, five of them fail.
 - **Nits:**
-  - `draft-docs.yml:130`: "Nothing was done again" isn't right when two runs started at once, or when the pictures were taken again. Use "No new draft was made, so this run shows as failed." The same text is in `scripts/release-content.test.mjs:898`.
-  - `scripts/release-content.mjs:187`: the comment says Claude's step prints nothing when it fails, and the message below it says that step may say more. Remove the first sentence.
+  - `scripts/release-content.test.mjs:972`: comparing with `refs/heads/main*` instead of the exact name gets past the tests. Add `refs/heads/main-test` and `refs/heads/not-main` to the list.

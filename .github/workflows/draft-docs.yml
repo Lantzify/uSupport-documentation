@@ -127,7 +127,7 @@ jobs:
       - name: Stop when there's a draft
         if: steps.draft.outputs.exists == 'true'
         run: |
-          echo "::error::Nothing was done again, so this run shows as failed."
+          echo "::error::No new draft was made, so this run shows as failed."
           exit 1
       - name: Checkout
         uses: actions/checkout@v6
@@ -275,14 +275,21 @@ jobs:
             exit 0
           fi
           git diff --cached --name-only -z > "$RUNNER_TEMP/changed.txt"
+          title="Docs for $PACKAGE $TAG"
+          flags=()
+          # The whole ref, as a tag can be called main too
+          if [[ $GITHUB_REF != refs/heads/main ]]; then
+            export TEST_RUN=1
+            title="Test: $title"
+            flags=(--draft)
+          fi
           node scripts/release-content.mjs --draft "$TAG" "$RUNNER_TEMP" > "$RUNNER_TEMP/body.md"
           branch="draft/$PACKAGE-$TAG"
-          title="Docs for $PACKAGE $TAG"
           git switch -c "$branch"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "$title"
           gh auth setup-git
           git push origin "$branch" || { echo "refused=true" >> "$GITHUB_OUTPUT"; exit 1; }
-          gh pr create --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          gh pr create "${flags[@]}" --base "$GITHUB_REF_NAME" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
       # Another run can push the branch after this one looked for it. A refused push leaves theirs as it is
       - name: Look for a draft that got there first
         if: failure() && steps.open.outputs.refused

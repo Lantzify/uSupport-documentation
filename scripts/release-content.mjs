@@ -184,7 +184,7 @@ function unshown(types) {
 // Never the error's own message: it can quote the file, and GitHub runs a line in the log starting with ::
 const whyUnread = error => (error.code ? `the file couldn't be opened (${error.code})` : "it isn't JSON");
 
-// Claude's step prints nothing when it fails. Only a number and plain words are logged, as the rest of the file is free text
+// Only a number and plain words are logged, as the rest of the file is free text
 function whyClaudeFailed(answerFile) {
   let answer;
   try {
@@ -279,7 +279,9 @@ function draftBody(tag, changed, answerFile, missing, pleaseCheck) {
     missing && `⚠️ **Missing:**\n\n${missing}`,
     whatChanged && `**What changed**\n\n${whatChanged}`,
     check && `**Please check**\n\n${check}`,
-    'Merging this puts it on the live site.\n',
+    process.env.TEST_RUN
+      ? "This is a test run, not started from `main`. Don't merge it: close it, and delete its branch when you're done.\n"
+      : 'Merging this puts it on the live site.\n',
   ].filter(Boolean).join('\n');
 }
 

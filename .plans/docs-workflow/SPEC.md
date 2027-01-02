@@ -30,6 +30,7 @@ You publish a release on GitHub, as today. The same day there's a draft pull req
 | Claude is sure about everything | leaves out *Please check* |
 | The release has no notes | says so under *Missing*. The changelog entry is the version and a link to the release |
 | No page needs changing | still comes, with the changelog entry |
+| The run was started from another branch than `main` | says it's a test instead of *Merging this puts it on the live site*, and can't be merged by mistake |
 
 ### Starting a draft by hand
 In the docs repo on GitHub: **Actions › Draft docs › Run workflow**, then pick the package and type the release tag. This is for a release that was missed, or a draft you want made again.
@@ -67,6 +68,7 @@ Opens from the last group in the sidebar, and from Requirements on the Overview 
 - **R13** The 2.x pages are the docs from 2.4.1, with old pictures and two corrections: settings are edited in the backoffice, and `appsettings.json` is only read once, the first time 2.4.0 or later starts. The email templates are in `/Views/Partials/uSupport/Emails/`.
 - **R14** The GitHub README and the Marketplace listing show the pictures in the docs repo, so they change when a draft is merged.
 - **R15** Every docs link that works today still works.
+- **R16** A run started from another branch than `main` is a test. Its pull request is marked as a draft on GitHub, so it can't be merged until someone marks it ready, and its title and text say it's a test.
 
 ## Targets
 - A draft is ready within an hour of publishing.

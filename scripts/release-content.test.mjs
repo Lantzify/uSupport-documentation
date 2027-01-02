@@ -895,10 +895,11 @@ test('S1 AC6: the draft job looks again before any work, and stops when there is
   assert.ok(!holds(stop, { steps: { draft: { outputs: { exists: 'false' } } } }));
   const run = runStep('Stop when there\'s a draft', tempFolder(t));
   assert.equal(run.status, 1);
-  assert.equal(run.stdout, '::error::Nothing was done again, so this run shows as failed.\n');
+  assert.equal(run.stdout, '::error::No new draft was made, so this run shows as failed.\n');
 });
 
-test('S1 AC6: a draft pushed while this run worked stays as it is, and the run says so', t => {
+// A docs repo that the Open the draft step can run in, and the remote it pushes to
+function docsWithRemote(t) {
   const script = readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8');
   const docs = repository(t, {
     'index.md': 'old\n', 'docs/changelog.md': '# Changelog\n', 'assets/logo.svg': '<svg/>', '_includes/head.html': '',
@@ -907,6 +908,11 @@ test('S1 AC6: a draft pushed while this run worked stays as it is, and the run s
   const remote = tempFolder(t);
   git(remote, 'init', '-q', '--bare');
   git(docs, 'remote', 'add', 'origin', remote);
+  return { docs, remote };
+}
+
+test('S1 AC6: a draft pushed while this run worked stays as it is, and the run says so', t => {
+  const { docs, remote } = docsWithRemote(t);
   const main = git(docs, 'rev-parse', '--abbrev-ref', 'HEAD').trim();
 
   // Opens the draft from a docs repo with a changed page. gh is a stand-in that fails on the command named
@@ -937,6 +943,45 @@ test('S1 AC6: a draft pushed while this run worked stays as it is, and the run s
   assert.ok(!holds(after, { failed: true, steps: { open: { outputs: {} } } }));
   const env = { GITHUB_SERVER_URL: dirname(remote), GITHUB_REPOSITORY: basename(remote), GITHUB_OUTPUT: join(tempFolder(t), 'output'), ...stepEnv('Look for a draft that got there first') };
   assert.equal(runStep('Look for a draft that got there first', tempFolder(t), env).stdout, alreadyThere);
+});
+
+// Opens a draft of a changed page with the step's own lines, and returns what gh pr create is given
+function openDraft(t, ref) {
+  const { docs } = docsWithRemote(t);
+  writeFileSync(join(docs, 'index.md'), 'new\n');
+  const runner = tempFolder(t, {
+    'claude.json': JSON.stringify({ structured_output: { pages: [{ page: 'index.md', change: 'Says more.' }], pleaseCheck: ['Is it right?'] } }),
+  });
+  const env = {
+    ...stepEnv('Open the draft'), RUNNER_TEMP: runner, GITHUB_OUTPUT: join(runner, 'output'),
+    GITHUB_REF: ref, GITHUB_REF_NAME: ref.replace(/^refs\/(heads|tags)\//, ''),
+  };
+  const run = runStep('Open the draft', docs, env, 'gh() { if [[ $1 == pr ]]; then printf \'%s\\n\' "$@" > "$RUNNER_TEMP/gh.txt"; fi; }\n');
+  assert.equal(run.status, 0, run.stderr);
+  const args = readFileSync(join(runner, 'gh.txt'), 'utf8').split('\n').slice(0, -1);
+  const file = args[args.indexOf('--body-file') + 1];
+  return { args: args.map(arg => (arg === file ? 'BODY' : arg)), body: readFileSync(file, 'utf8') };
+}
+
+const opened = (base, title, ...flags) =>
+  ['pr', 'create', ...flags, '--base', base, '--head', 'draft/uSupport-17.1.0', '--title', title, '--body-file', 'BODY'];
+const openedBody = last => `${missingPart('No new pictures could be taken, so the old ones are still in place.')}**What changed**\n\n- **index.md:** Says more.\n\n**Please check**\n\n- Is it right?\n\n${last}\n`;
+
+test('S2 AC16: a run from another branch than main opens a GitHub draft that says it\'s a test', t => {
+  // A tag called main isn't the branch
+  for (const [ref, base] of [['refs/heads/feature/docs-workflow', 'feature/docs-workflow'], ['refs/tags/main', 'main']]) {
+    const { args, body } = openDraft(t, ref);
+
+    assert.deepEqual(args, opened(base, 'Test: Docs for uSupport 17.1.0', '--draft'), ref);
+    assert.equal(body, openedBody('This is a test run, not started from `main`. Don\'t merge it: close it, and delete its branch when you\'re done.'), ref);
+  }
+});
+
+test('S2 AC16: a run from main opens a pull request that can be merged, and doesn\'t say it\'s a test', t => {
+  const { args, body } = openDraft(t, 'refs/heads/main');
+
+  assert.deepEqual(args, opened('main', 'Docs for uSupport 17.1.0'));
+  assert.equal(body, openedBody('Merging this puts it on the live site.'));
 });
 
 const workflowDraft = (t, rest) => draftText(t, { changed: ['docs/changelog.md'], answer: sure, ...rest });

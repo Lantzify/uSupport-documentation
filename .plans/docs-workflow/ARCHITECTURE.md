@@ -65,7 +65,7 @@ Not touched: the packages' own code, their NuGet readme (it has no pictures) and
 4. **Copy.** The script adds the changelog entry and rewrites the code listings.
 5. **Edit.** Claude gets the release notes and the code changes since the release before, and edits the affected pages. What it answers becomes *What changed* and *Please check*.
 6. **Build** the site and check it, with today's page addresses.
-7. **Open the pull request**, with a *Missing* line for each part that failed.
+7. **Open the pull request**, with a *Missing* line for each part that failed. From another branch than `main` it's a test: marked as a draft on GitHub, so it can't be merged by mistake.
 
 ## Keys
 

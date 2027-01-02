@@ -505,3 +505,10 @@
 - **Why:** Nothing in the run failed. The release or the code is the way it is, and the draft says so under *Missing*.
 - **Dropped:** Red for every *Missing* line.
 - **Evidence:** `draft-docs.yml`, *Show that a part failed*
+
+## 2027-01-02: A run from another branch than main opens a pull request that can't be merged by mistake
+
+- **Decided by:** user
+- **Why:** #4 was a test run, and it was merged. It looked like a real draft and said "Merging this puts it on the live site", and T7 in `PLAN.md` still said to merge it. Now a test is marked as a draft on GitHub and says it's a test (R16).
+- **Dropped:** Only telling the user in the chat not to merge.
+- **Evidence:** pull request #4, merge commit `cf9c21c`

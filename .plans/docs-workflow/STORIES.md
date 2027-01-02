@@ -2,12 +2,12 @@
 
 Signed off: 2026-12-30
 
-**7 stories, 54 criteria.** `PLAN.md`, the tests and the build log point at these ids, so they never change.
+**7 stories, 55 criteria.** `PLAN.md`, the tests and the build log point at these ids, so they never change.
 
 | Story | Criteria |
 |---|---|
 | [S1](#s1-a-release-gets-a-draft) A release gets a draft | 8 |
-| [S2](#s2-review-a-draft) Review a draft | 15 |
+| [S2](#s2-review-a-draft) Review a draft | 16 |
 | [S3](#s3-read-the-changelog) Read the changelog | 8 |
 | [S4](#s4-look-up-a-type) Look up a type | 5 |
 | [S5](#s5-recognise-the-screens) Recognise the screens | 6 |
@@ -121,6 +121,10 @@ As the maintainer of the packages, I want a draft to say what changed and what i
   Given changes that remove one of today's page addresses\
   When the draft opens\
   Then *Missing* says the built site failed its checks, with a link to the log
+- **AC16** A test run isn't merged by mistake\
+  Given a run started from another branch than `main`\
+  When its pull request opens\
+  Then it says it's a test, and GitHub doesn't let me merge it until I mark it ready
 
 ## S3: Read the changelog
 
@@ -309,5 +313,6 @@ Every *Done when* line in the brief, and every rule and target in the spec, with
 | Spec | R13 The 2.x pages are the 2.4.1 docs, with two corrections | S6 AC6, AC7 |
 | Spec | R14 README and Marketplace show the docs pictures | S5 AC4, AC5, AC6 |
 | Spec | R15 Today's docs links still work | S6 AC8, AC9; S2 AC15 |
+| Spec | R16 A test run can't be merged by mistake | S2 AC16 |
 | Spec | Target: a draft within an hour | S1 AC3 |
 | Spec | Target: a second run changes no pictures | S5 AC3 |
