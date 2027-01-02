@@ -568,3 +568,31 @@
 - **Why:** `v17/main` had the commit "Updated readme", which `v17/dev` didn't. It changes the same lines as T11, so merging the branch would have given a conflict.
 - **Dropped:** Starting T11 from `v17/dev` and leaving the conflict to whoever merges.
 - **Evidence:** uSupport commits `715d33c` and `eff4e89`
+
+## 2027-01-02: For uSync and Automate, Claude names the new types that no page shows
+
+- **Decided by:** agent
+- **Why:** The script looks for class names, and the Automate page describes triggers by their names in the backoffice, like "Ticket Created". The script would name every new trigger, also one the page describes. Claude can miss one, so this is less certain than the script is for uSupport.
+- **Dropped:** Running the script's check for them. Leaving the types out, as the first version did while the prompt still said a script lists them.
+- **Evidence:** `scripts/draft-prompt.md:18`, `.github/workflows/draft-docs.yml:206`, T12's first review. None of Automate's 20 public class names is on its page
+
+## 2027-01-02: Until the first entry, Changelog says that every release is on GitHub
+
+- **Decided by:** agent
+- **Why:** The heading goes live before the first entry does, and older releases aren't on the page. The line stays above the entries later.
+- **Dropped:** An empty heading. A heading that the script adds with the first entry, as the plan has it on the pages.
+- **Evidence:** `docs/usupportusync.md:16`, `docs/usupportautomate.md:50`
+
+## 2027-01-02: The changelogs are put back after Claude's edits, in every run
+
+- **Decided by:** agent
+- **Why:** An instruction to Claude isn't a guarantee. What it writes under *Changelog* is dropped without a word in the draft. If it removes or renames the heading, the whole page goes back to how it was.
+- **Dropped:** Only telling Claude to leave them alone. Closing the two pages to Claude, as they have more than the changelog.
+- **Evidence:** `.github/workflows/draft-docs.yml:235`, `:261`, test "S3 AC4: Claude's changes under Changelog are undone, and the rest of the page stays"
+
+## 2027-01-02: A second Changelog heading higher on a package page can cost the page its text
+
+- **Decided by:** user
+- **Why:** It takes a very odd answer from Claude, or a release text written to trick it. The pull request's changes show the removed lines.
+- **Dropped:** Putting the whole page back unless it has exactly one such heading, which the reviewer suggested.
+- **Evidence:** `scripts/release-content.mjs:340-343`, T12's first review

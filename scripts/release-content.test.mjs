@@ -149,7 +149,7 @@ const listOf = names => names.map(name => `${name}.png\n`).join('');
 const runUrl = 'https://github.com/Lantzify/uSupport-documentation/actions/runs/1';
 
 // A step's env as GitHub fills it in, from the workflow's own lines and how the draft job's steps ended
-function stepEnv(name, outcomes = {}, outputs = {}) {
+function stepEnv(name, outcomes = {}, outputs = {}, pkg = 'uSupport') {
   const ran = Object.fromEntries(stepsOf(job('draft')).flatMap(part => {
     const id = part.match(/^ +(?:- )?id: ([\w-]+)$/m)?.[1];
     if (!id) return [];
@@ -160,7 +160,7 @@ function stepEnv(name, outcomes = {}, outputs = {}) {
   }));
   const contexts = {
     steps: ran,
-    inputs: { package: 'uSupport', tag: '17.1.0' },
+    inputs: { package: pkg, tag: '17.1.0' },
     github: { server_url: 'https://github.com', repository: 'Lantzify/uSupport-documentation', run_id: 1, token: 'token' },
   };
   const value = expression => new Function(...Object.keys(contexts), `return ${expression.replaceAll('.', '?.')} ?? ''`)(...Object.values(contexts));
@@ -192,7 +192,7 @@ function runScript(t, release, { source = {}, before, listings = {}, pages = {} 
   const script = fileURLToPath(new URL('release-content.mjs', import.meta.url));
   const node = (mode, ...paths) => execFileSync(process.execPath, [script, mode, ...paths.map(path => join(root, path))], { cwd: root });
   const run = () => {
-    node('--changelog', 'output/release.json', 'output');
+    execFileSync(process.execPath, [script, '--changelog', 'uSupport', join(root, 'output/release.json'), join(root, 'output')], { cwd: root });
     node('--listings', 'output', 'source', ...(before ? ['before'] : []));
   };
   run();
@@ -817,7 +817,7 @@ test('S2 AC14: the Claude login is the only secret in Claude\'s step, and no key
 
 const condition = part => part.match(/^ +(?:- )?if: (?:\$\{\{ )?(.*?)(?: \}\})?$/m)?.[1];
 // The conditions used here are JavaScript too, so they're worked out with the values GitHub would give them
-function holds(part, { needs = {}, steps = {}, failed = false }) {
+function holds(part, { needs = {}, steps = {}, inputs = { package: 'uSupport' }, failed = false }) {
   const written = condition(part) ?? 'true';
   // GitHub adds success() to a condition without a status function
   const full = /\b(success|failure|always|cancelled)\(\)/.test(written) ? written : `success() && (${written})`;
@@ -827,7 +827,7 @@ function holds(part, { needs = {}, steps = {}, failed = false }) {
     always: () => true,
     cancelled: () => false,
   };
-  return !!new Function(...Object.keys(status), 'needs', 'steps', `return ${full}`)(...Object.values(status), needs, steps);
+  return !!new Function(...Object.keys(status), 'needs', 'steps', 'inputs', `return ${full}`)(...Object.values(status), needs, steps, inputs);
 }
 
 // Runs a step's own script as GitHub does, in a folder and with the values the step is given
@@ -1214,7 +1214,7 @@ test('R8: a listings step that fails leaves the changelog entry copied', t => {
   const script = fileURLToPath(new URL('release-content.mjs', import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: read, encoding: 'utf8' });
 
-  const changelogRun = run('--changelog', join(read, 'release.json'), read);
+  const changelogRun = run('--changelog', 'uSupport', join(read, 'release.json'), read);
   const listingsRun = run('--listings', read, join(read, 'no-such-source'));
 
   assert.equal(changelogRun.status, 0, changelogRun.stderr);
@@ -1269,3 +1269,275 @@ test('R8: a run with a failed part fails after the draft is open, and names the 
   assert.equal(said({ claude: 'failure' }), line('Let Claude edit the pages (see Log why Claude failed)'));
   assert.equal(said({ install: 'failure', claude: 'skipped', build: 'failure' }), line('Install Claude Code, Build with Jekyll'));
 });
+
+// Real releases of the other two packages
+const uSync103 = {"body":"Fixed updating","publishedAt":"2026-04-02T11:14:36Z","tagName":"1.0.3","url":"https://github.com/Lantzify/uSupport-uSync/releases/tag/1.0.3"};
+const automate1710 = {"body":"- Added drop down selector for selecting ticket status","publishedAt":"2026-11-30T10:31:26Z","tagName":"17.1.0","url":"https://github.com/Lantzify/uSupport-Automate/releases/tag/17.1.0"};
+const automate1701 = {"body":"","publishedAt":"2026-11-19T21:50:35Z","tagName":"17.0.1","url":"https://github.com/Lantzify/uSupport-Automate/releases/tag/17.0.1"};
+
+const packagePages = { 'uSupport-uSync': 'docs/usupportusync.md', 'uSupport-Automate': 'docs/usupportautomate.md' };
+const realPage = name => readFileSync(new URL(`../${packagePages[name]}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+// The real page as it is before its first entry, whatever drafts have added to it since
+const fresh = name => realPage(name).match(/^[\s\S]*?\n## Changelog\n\n.*\n/)[0];
+
+// The draft job's own steps, from the changelog entry to the pull request, with Claude's edits made by hand
+function draftRun(t, pkg, release, { pages = {}, claude = () => {}, outcome = 'success', why = [], newTypes } = {}) {
+  const docs = repository(t, {
+    'index.md': '# uSupport\n', 'docs/changelog.md': '# Changelog\n\n## 2.4.1\n- Changed comment\n', 'assets/logo.svg': '<svg/>', '_includes/head.html': '',
+    'docs/usupportusync.md': fresh('uSupport-uSync'), 'docs/usupportautomate.md': fresh('uSupport-Automate'),
+    'scripts/release-content.mjs': readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8'), 'screenshots/shots.spec.ts': spec,
+    ...pages,
+  });
+  const remote = tempFolder(t);
+  git(remote, 'init', '-q', '--bare');
+  git(docs, 'remote', 'add', 'origin', remote);
+  const runner = tempFolder(t, { 'release.json': JSON.stringify(release), ...(newTypes && { 'new-types.txt': newTypes }) });
+  const read = file => readFileSync(join(docs, file), 'utf8');
+  const outcomes = { download: pkg === 'uSupport' ? 'success' : 'skipped', listings: pkg === 'uSupport' ? 'success' : 'skipped', claude: outcome };
+  const run = name => {
+    const env = {
+      ...stepEnv(name, outcomes, {}, pkg), TAG: release.tagName, RUNNER_TEMP: runner, GITHUB_OUTPUT: join(runner, 'output'),
+      GITHUB_REF: 'refs/heads/main', GITHUB_REF_NAME: 'main',
+    };
+    const done = runStep(name, docs, env, 'gh() { if [[ $1 == pr ]]; then echo opened > "$RUNNER_TEMP/gh.txt"; fi; }\n');
+    assert.equal(done.status, 0, `${name}: ${done.stderr}`);
+  };
+
+  run('Copy the changelog entry');
+  run('Set the changelogs aside');
+  claude({
+    read,
+    edit: (file, change) => writeFileSync(join(docs, file), change(read(file))),
+  });
+  writeFileSync(join(runner, 'claude.json'), JSON.stringify({ structured_output: { pages: why, pleaseCheck: [] } }));
+  if (outcome === 'failure') run('Put back the pages Claude changed');
+  run('Keep the changelogs as the script left them');
+  run('Open the draft');
+
+  const body = existsSync(join(runner, 'body.md')) ? readFileSync(join(runner, 'body.md'), 'utf8') : '';
+  return { read, body };
+}
+
+const added = tag => `- **Changelog:** ${tag} added, copied from the GitHub release.\n`;
+const merged = '\nMerging this puts it on the live site.\n';
+const noNotes = 'The release has no notes, so the changelog entry only links to it.';
+
+test('S3 AC4: uSync\'s release without notes is the first entry, its version and a link, under Changelog on its page', t => {
+  const { read } = draftRun(t, 'uSupport-uSync', uSync1700);
+
+  assert.equal(read('docs/usupportusync.md'), `${fresh('uSupport-uSync')}\n---\n\n### 17.0.0\n\n[Release on GitHub](${uSync1700.url})\n`);
+  assert.equal(read('docs/changelog.md'), '# Changelog\n\n## 2.4.1\n- Changed comment\n');
+  assert.equal(read('docs/usupportautomate.md'), fresh('uSupport-Automate'));
+});
+
+test('S3 AC4: Automate\'s release text is the entry under Changelog on its page', t => {
+  const { read } = draftRun(t, 'uSupport-Automate', automate1710);
+
+  assert.equal(read('docs/usupportautomate.md'), `${fresh('uSupport-Automate')}\n---\n\n### 17.1.0\n\n${automate1710.body}\n`);
+  assert.equal(read('docs/changelog.md'), '# Changelog\n\n## 2.4.1\n- Changed comment\n');
+  assert.equal(read('docs/usupportusync.md'), fresh('uSupport-uSync'));
+});
+
+const versions = page => page.match(/^### \d.*/gm);
+
+test('S3 AC4: a newer release goes above the entry the page has', t => {
+  const first = draftRun(t, 'uSupport-uSync', uSync103).read('docs/usupportusync.md');
+  const { read } = draftRun(t, 'uSupport-uSync', uSync1700, { pages: { 'docs/usupportusync.md': first } });
+
+  assert.deepEqual(versions(read('docs/usupportusync.md')), ['### 17.0.0', '### 1.0.3']);
+  assert.ok(read('docs/usupportusync.md').startsWith(`${fresh('uSupport-uSync')}\n---\n\n### 17.0.0\n`));
+});
+
+test('S3 AC4: a missed release goes below the newer ones', t => {
+  const first = draftRun(t, 'uSupport-Automate', automate1710).read('docs/usupportautomate.md');
+  const { read } = draftRun(t, 'uSupport-Automate', automate1701, { pages: { 'docs/usupportautomate.md': first } });
+
+  assert.deepEqual(versions(read('docs/usupportautomate.md')), ['### 17.1.0', '### 17.0.1']);
+});
+
+test('S3 AC4: a numbered heading above Changelog isn\'t taken for a version', t => {
+  const page = fresh('uSupport-uSync').replace('## Changelog', '### 1. Install\n\nText\n\n## Changelog');
+
+  const { read } = draftRun(t, 'uSupport-uSync', uSync1700, { pages: { 'docs/usupportusync.md': page } });
+
+  assert.ok(read('docs/usupportusync.md').startsWith(`${page}\n---\n\n### 17.0.0\n`));
+});
+
+test('S3 AC4: a version the package page already has is not written again', t => {
+  const page = `${fresh('uSupport-Automate')}\n---\n\n### 17.1.0\n\nEdited by hand\n`;
+
+  const { read, body } = draftRun(t, 'uSupport-Automate', automate1710, { pages: { 'docs/usupportautomate.md': page } });
+
+  assert.equal(read('docs/usupportautomate.md'), page);
+  assert.equal(body, '');
+});
+
+test('S3 AC4: headings in the notes are smaller than the version heading on the package page', t => {
+  const release = { ...release1710, url: automate1710.url };
+
+  const { read } = draftRun(t, 'uSupport-Automate', release);
+
+  const entry = read('docs/usupportautomate.md').split('### 17.1.0\n\n')[1];
+  assert.equal(entry, `${text(release1710).replaceAll(/^## /gm, '#### ')}\n`);
+});
+
+test('S3 AC4: both package pages end with Changelog, after the useful links, and link to all releases', () => {
+  for (const [name, page] of Object.entries(packagePages)) {
+    const last = realPage(name).split(/^## /m).at(-1);
+
+    assert.match(last, /^Changelog\n/, page);
+    assert.ok(last.includes(`https://github.com/Lantzify/${name}/releases`), page);
+    assert.ok(realPage(name).indexOf('Useful links') < realPage(name).indexOf('## Changelog'), page);
+  }
+});
+
+test('S3 AC4: a run by hand can be started for uSync and Automate', () => {
+  const options = workflow.match(/options:((?:\n          - .*)+)/)[1].trim().split('\n').map(line => line.replace(/^\s*- /, ''));
+
+  assert.deepEqual(options, ['uSupport', 'uSupport-uSync', 'uSupport-Automate']);
+});
+
+test('S3 AC4: uSync and Automate get no pictures and no listings, and the draft job still runs', () => {
+  for (const [pkg, runs] of [['uSupport', true], ['uSupport-uSync', false], ['uSupport-Automate', false]]) {
+    const inputs = { package: pkg };
+    const needs = { check: { result: 'success', outputs: { draft: 'false' } } };
+
+    assert.equal(holds(job('pictures'), { needs, inputs }), runs, pkg);
+    for (const name of ['Download the pictures', 'Copy the code listings']) assert.equal(holds(step(name), { inputs }), runs, `${pkg}: ${name}`);
+    assert.ok(holds(job('draft'), { needs: { ...needs, pictures: { result: runs ? 'success' : 'skipped' } }, inputs }), pkg);
+  }
+});
+
+test('S3 AC4: the draft of a package release has the changelog line, and misses nothing for pictures or listings', t => {
+  assert.equal(draftRun(t, 'uSupport-Automate', automate1710).body, `**What changed**\n\n${added('17.1.0')}${merged}`);
+  assert.equal(
+    draftRun(t, 'uSupport-uSync', uSync1700).body,
+    `⚠️ **Missing:**\n\n- ${noNotes}\n\n**What changed**\n\n${added('17.0.0')}${merged}`);
+});
+
+test('S3 AC4: Claude\'s changes under Changelog are undone, and the rest of the page stays', t => {
+  const why = [{ page: 'docs/usupportautomate.md', change: 'says more.' }];
+  const { read, body } = draftRun(t, 'uSupport-Automate', automate1710, {
+    why,
+    claude: ({ edit }) => edit('docs/usupportautomate.md', page => page
+      .replace('## Triggers', '## Triggers\n\nSays more.')
+      .replace('Every release is listed', 'Gone')
+      .replace(automate1710.body, '- Rewritten') + '\n## Below\n'),
+  });
+
+  assert.equal(
+    read('docs/usupportautomate.md'),
+    `${fresh('uSupport-Automate').replace('## Triggers', '## Triggers\n\nSays more.')}\n---\n\n### 17.1.0\n\n${automate1710.body}\n`);
+  assert.equal(body, `**What changed**\n\n${added('17.1.0')}- **uSupport Automate:** says more.\n${merged}`);
+});
+
+test('S3 AC4: a package page where Claude only changed the changelog isn\'t listed as edited', t => {
+  const { body } = draftRun(t, 'uSupport-Automate', automate1710, {
+    why: [{ page: 'docs/usupportautomate.md', change: 'rewrote the entry.' }],
+    claude: ({ edit }) => edit('docs/usupportautomate.md', page => page.replace(automate1710.body, '- Rewritten')),
+  });
+
+  assert.equal(body, `**What changed**\n\n${added('17.1.0')}${merged}`);
+});
+
+test('S3 AC4: an edit to a package page isn\'t called a new entry when the page already had the version', t => {
+  const page = `${fresh('uSupport-Automate')}\n---\n\n### 17.1.0\n\nHere already\n`;
+
+  const { body } = draftRun(t, 'uSupport-Automate', automate1710, {
+    pages: { 'docs/usupportautomate.md': page },
+    why: [{ page: 'docs/usupportautomate.md', change: 'says more.' }],
+    claude: ({ edit }) => edit('docs/usupportautomate.md', text => text.replace('## Triggers', '## Triggers\n\nSays more.')),
+  });
+
+  assert.equal(body, `**What changed**\n\n- **uSupport Automate:** says more.\n${merged}`);
+});
+
+test('S3 AC4: a uSupport run undoes Claude\'s changes to both changelogs', t => {
+  const { read } = draftRun(t, 'uSupport', release1710, {
+    claude: ({ edit }) => {
+      edit('docs/usupportusync.md', page => page.replace('companion package', 'add-on').replace('Every release', 'Each release'));
+      // Without the heading there's no telling what is changelog, so the whole page goes back
+      edit('docs/usupportautomate.md', page => page.replace('## Changelog', '## History').replace('Every release', 'Each release'));
+    },
+  });
+
+  assert.equal(read('docs/usupportusync.md'), fresh('uSupport-uSync').replace('companion package', 'add-on'));
+  assert.equal(read('docs/usupportautomate.md'), fresh('uSupport-Automate'));
+  assert.match(read('docs/changelog.md'), /## 17\.1\.0/);
+});
+
+test('S3 AC4: the package\'s entry stays when Claude failed, and its other changes are put back', t => {
+  const { read, body } = draftRun(t, 'uSupport-uSync', uSync103, {
+    outcome: 'failure',
+    claude: ({ edit }) => edit('docs/usupportusync.md', page => page.replace('companion package', 'add-on')),
+  });
+
+  assert.equal(read('docs/usupportusync.md'), `${fresh('uSupport-uSync')}\n---\n\n### 1.0.3\n\nFixed updating\n`);
+  assert.ok(body.includes(added('1.0.3')), body);
+});
+
+test('S3 AC4: the changelogs are set aside before Claude starts, and kept before the site is built', () => {
+  const at = name => workflow.indexOf(step(name));
+  const order = [at('Copy the changelog entry'), at('Set the changelogs aside'), workflow.indexOf(claudeStep),
+    at('Put back the pages Claude changed'), at('Keep the changelogs as the script left them'), at('Build with Jekyll')];
+
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.ok(order.every(position => position > 0));
+  // Neither may be skipped or ignored, or Claude's changelog would get into a draft
+  for (const name of ['Set the changelogs aside', 'Keep the changelogs as the script left them'])
+    assert.doesNotMatch(step(name), /continue-on-error|^ +if:/m, name);
+});
+
+test('S3 AC4: a type that only a package\'s changelog names is still under Please check, and the rest of that page counts', t => {
+  const release = { ...automate1710, body: 'Added `OnlyInChangelog`' };
+
+  const { body } = draftRun(t, 'uSupport', release1710, {
+    newTypes: 'OnlyInChangelog\nOnTheAutomatePage\nOnTheUSyncPage',
+    pages: {
+      'docs/usupportusync.md': `${fresh('uSupport-uSync')}\n---\n\n### 1.0.0\n\nAdded \`OnlyInChangelog\`\n`.replace('companion', 'OnTheUSyncPage companion'),
+      'docs/usupportautomate.md': `${fresh('uSupport-Automate')}\n---\n\n### 17.1.0\n\n${release.body}\n`.replace('## Triggers', '## OnTheAutomatePage'),
+    },
+  });
+
+  assert.ok(body.includes('- No page shows these new public types: `OnlyInChangelog`.\n'), body);
+});
+
+test('S3 AC4: a uSync or Automate run where every part worked isn\'t shown as failed', () => {
+  const skipped = { outcome: 'skipped' };
+  const worked = { outcome: 'success' };
+  const steps = { download: skipped, changelog: worked, listings: skipped, claude: worked, build: worked, checks: worked };
+
+  assert.equal(holds(step('Show that a part failed'), { steps }), false);
+});
+
+const prompt = readFileSync(new URL('draft-prompt.md', import.meta.url), 'utf8');
+
+test('S2 AC5: Claude is asked to name the new types of uSync and Automate, as no script does', () => {
+  assert.ok(prompt.includes('For `uSupport`, don\'t list types that have no page: a script does that.'));
+  assert.ok(prompt.includes('For `uSupport-uSync` and `uSupport-Automate` no script does, so name each public type that\'s new in the release and that no page describes.'));
+});
+
+test('S3 AC4: Claude is told to leave the changelogs on the package pages alone', () => {
+  assert.ok(prompt.includes('anything under *Changelog* at the bottom of `docs/usupportusync.md` and `docs/usupportautomate.md`'));
+});
+
+// uSync has no src folder
+for (const [pkg, folder] of [['uSupport', 'src/uSupport'], ['uSupport-uSync', 'uSupport.uSync'], ['uSupport-Automate', 'src/uSupport.Automate']]) {
+  test(`S3 AC4: Claude gets the code changes of ${pkg} from ${folder}`, t => {
+    const docs = tempFolder(t, {
+      'scripts/release-content.mjs': readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8'),
+      'scripts/draft-prompt.md': 'Prompt\n',
+    });
+    const runner = tempFolder(t, {
+      'release.json': JSON.stringify(automate1710),
+      [`package/${folder}/Handler.cs`]: 'new line\n',
+      [`package-before/${folder}/Handler.cs`]: 'old line\n',
+    });
+    const name = 'Put together what Claude gets';
+
+    const run = runStep(name, docs, { ...stepEnv(name, {}, { before: { tag: '17.0.1' } }, pkg), RUNNER_TEMP: runner });
+
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(readFileSync(join(runner, 'prompt.md'), 'utf8'), /\n\+new line\n/);
+  });
+}

@@ -46,3 +46,7 @@ Useful links:
 
 * [Umbraco Marketplace](https://marketplace.umbraco.com/package/usupport.automate)
 * [GitHub repository](https://github.com/Lantzify/uSupport-Automate)
+
+## Changelog
+
+Every release is listed [on GitHub](https://github.com/Lantzify/uSupport-Automate/releases).

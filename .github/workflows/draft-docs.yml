@@ -8,6 +8,8 @@ on:
         type: choice
         options:
           - uSupport
+          - uSupport-uSync
+          - uSupport-Automate
         required: true
       tag:
         description: Release tag, like 17.1.0
@@ -49,7 +51,7 @@ jobs:
   # Runs the package's own code, so it gets no keys and no cache: it can't change the repo or the live site
   pictures:
     needs: check
-    if: needs.check.outputs.draft == 'false'
+    if: needs.check.outputs.draft == 'false' && inputs.package == 'uSupport'
     runs-on: ubuntu-latest
     cache-mode: none
     timeout-minutes: 30
@@ -174,6 +176,7 @@ jobs:
           cache-version: 0 # Increment this number if you need to re-download cached gems
       - name: Download the pictures
         id: download
+        if: inputs.package == 'uSupport'
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
@@ -195,9 +198,12 @@ jobs:
       - name: Copy the changelog entry
         id: changelog
         continue-on-error: true
-        run: node scripts/release-content.mjs --changelog "$RUNNER_TEMP/release.json" "$RUNNER_TEMP"
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node scripts/release-content.mjs --changelog "$PACKAGE" "$RUNNER_TEMP/release.json" "$RUNNER_TEMP"
       - name: Copy the code listings
         id: listings
+        if: inputs.package == 'uSupport'
         continue-on-error: true
         env:
           PACKAGE: ${{ inputs.package }}
@@ -216,10 +222,18 @@ jobs:
           TAG: ${{ inputs.tag }}
           BEFORE: ${{ steps.before.outputs.tag }}
         run: |
+          case $PACKAGE in
+            uSupport) code=src/uSupport ;;
+            uSupport-uSync) code=uSupport.uSync ;;
+            uSupport-Automate) code=src/uSupport.Automate ;;
+          esac
           if [[ -n $BEFORE ]]; then
-            (cd "$RUNNER_TEMP" && git diff --no-index --no-ext-diff --no-textconv -U10 "package-before/src/$PACKAGE" "package/src/$PACKAGE" > code.diff) || [[ $? == 1 ]]
+            (cd "$RUNNER_TEMP" && git diff --no-index --no-ext-diff --no-textconv -U10 "package-before/$code" "package/$code" > code.diff) || [[ $? == 1 ]]
           fi
           node scripts/release-content.mjs --prompt "$PACKAGE" "$TAG" "$RUNNER_TEMP" $BEFORE > "$RUNNER_TEMP/prompt.md"
+      # Claude can edit the pages these two are on, so they're copied to where it can't reach
+      - name: Set the changelogs aside
+        run: cp docs/usupportusync.md docs/usupportautomate.md "$RUNNER_TEMP/"
       # The release's text is in the prompt, so treat this step as if that text runs it: no other secret, and no tool beyond these
       - name: Let Claude edit the pages
         id: claude
@@ -244,6 +258,8 @@ jobs:
         run: |
           git checkout -q -- index.md docs ':!docs/changelog.md'
           git clean -qfd -- docs
+      - name: Keep the changelogs as the script left them
+        run: node scripts/release-content.mjs --keep-changelogs "$RUNNER_TEMP"
       - name: Log why Claude failed
         if: steps.claude.outcome == 'failure'
         run: node scripts/release-content.mjs --why "$RUNNER_TEMP/claude.json"

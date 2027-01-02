@@ -72,7 +72,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: open the README on GitHub, and the listing once the Marketplace has picked up the change. Every picture loads, from the docs repo.\
   Depends on: T9.
 
-- [ ] **T12: A run by hand for uSync or Automate opens a draft with its changelog entry**\
+- [x] **T12: A run by hand for uSync or Automate opens a draft with its changelog entry**\
   Proves: S3 AC4.\
   Builds: *Changelog* at the bottom of `docs/usupportusync.md` and `docs/usupportautomate.md`. `release-content.mjs` adds their entries there, with a test, and `draft-docs.yml` skips pictures and listings for them.\
   Try it: the script's tests, then a run for uSync 17.0.0, which has no notes, and one for the latest Automate release.\

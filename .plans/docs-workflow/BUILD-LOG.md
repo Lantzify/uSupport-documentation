@@ -226,6 +226,23 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
 - **For later tasks:** a picture that gets a new name in the docs repo breaks in uSupport's README and listing, and no test there says so.
 - **Nits:** none left
 
+## T12: A run by hand for uSync or Automate opens a draft with its changelog entry
+
+- **Built:** *Changelog* at the bottom of both package pages, with a link to the package's releases on GitHub. *Run workflow* has the two packages as choices, skips pictures and listings for them, and compares the code in each package's own folder. `release-content.mjs` adds their entries through the same code as uSupport's, one heading level lower. After Claude's edits, both changelogs are put back as the script left them.
+- **Tests:** 24 new, 111 in all: 23 for S3 AC4, three of them the same check for each package, and one for S2 AC5. The workflow's own lines were also run on this machine with the real releases, without Claude: uSync 17.0.0, and Automate 17.1.0 and 17.0.0. A uSupport run gives the same draft as before.
+- **Review:** PASS in round 2. Round 1: the prompt told Claude that a script lists new types without a page, which is only true for uSupport.
+- **Not run yet:** the two runs on GitHub, for uSync 17.0.0 and Automate 17.1.0. They need the branch pushed, and are the first time Claude works with the new prompt.
+- **Shortcuts kept:** none
+- **Edge cases left:**
+  - By the user: if Claude adds a second *Changelog* heading higher up on a package page, the draft loses what's below it. The draft's text only says that the page changed.
+  - By the agent: if one of the two pages is renamed without changing the workflow, no package gets a draft. A test fails first, in CI.
+  - By the agent: if a package moves its code to another folder, Claude gets no code changes, and the draft doesn't say so. No release so far has done that.
+  - By the agent: for a package's very first release, Claude gets no code, so it can't name new types. Only a run by hand for uSync 1.0.1 or Automate 17.0.0 is one.
+- **For later tasks:** T13 sends exactly `uSupport-uSync` or `uSupport-Automate` as the package. This has to be on `main` before the first release with that job.
+- **Nits:**
+  - `scripts/release-content.test.mjs:1524`: the comment repeats the loop below it. Remove it.
+  - `scripts/release-content.test.mjs:745`: the prompt points Claude to the line `The release:`, and no test fails if that label is renamed. Include it in the check.
+
 ## Found on the way
 
 Outside the plan. For the user to go through when the last task is done.
