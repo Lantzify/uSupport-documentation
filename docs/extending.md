@@ -13,7 +13,7 @@ uSupport publishes Umbraco notifications when tickets, types, statuses, and comm
 * **CreateTicketNotification**: published when a ticket is created
 * **DeleteTicketNotification**: published when a ticket is deleted
 * **UpdateTicketNotification**: published when a ticket is updated
-* **UpdateTicketSendEmailNotification**: published when a ticket update also sends an email
+* **UpdateTicketSendEmailNotification**: published when a ticket update also tries to email the author, even if the email fails
 * **UpdateTicketResolvedNotification**: published when a ticket is moved to a non-active status
 * **TicketHistoryNotification**: published when a ticket is updated, but not when a comment is added. Used by the built-in history handler
 
@@ -36,6 +36,7 @@ uSupport publishes Umbraco notifications when tickets, types, statuses, and comm
 ## Emails
 
 * **EmailSendingNotification** (`uSupport.Notifications.Tickets`): published before uSupport sends an email. It exposes `TicketId`, `ToAddress`, `Subject`, and `TemplatePath`
+* **EmailSentNotification** (`uSupport.Notifications.Tickets`): published after uSupport has sent an email. It isn't published if sending fails. It exposes the same properties as `EmailSendingNotification`
 
 ## Built-in history handling
 
@@ -44,6 +45,7 @@ uSupport registers a handler that creates history entries from these notificatio
 * `CreateTicketNotification`: a `Created` entry
 * `AddTicketCommentNotification`: a `Comment` entry
 * `TicketHistoryNotification`: an `Updated` entry when the ticket type, ticket status, or internal comment changes, or `Resolved` if the ticket's status isn't active
+* `EmailSentNotification`: a `SentEmail` entry
 
 ## Usage
 
