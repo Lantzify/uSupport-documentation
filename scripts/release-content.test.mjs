@@ -25,14 +25,41 @@ test('S3 AC1: the 17.1.0 entry is the release text word for word', () => {
   assert.equal(entry(page, '17.1.0'), text(release1710).replaceAll(/^## /gm, '### '));
 });
 
-// The site turns ... into one character, which breaks GitHub's compare address unless it's marked as a link
-test('S3 AC1: notes made by GitHub are copied word for word', () => {
+// The site shows a bare address as text, unlike GitHub
+test('S3 AC1: notes made by GitHub are copied word for word, with their addresses as links', () => {
   const { page } = addEntry(changelog, release1701);
-  const compare = 'https://github.com/Lantzify/uSupport/compare/17.0.0...17.0.1';
 
+  // Every address in these notes ends its line
   assert.equal(
     entry(page, '17.0.1'),
-    text(release1701).replace(/^## /, '### ').replace(compare, `<${compare}>`));
+    text(release1701).replace(/^## /, '### ').replace(/https:\S+/g, '<$&>'));
+});
+
+test('S3 AC1: an address that isn\'t bare at the end of a line, or that is in code, stays as it is', () => {
+  const body = [
+    '```', 'Run https://a.b/fenced', '```',
+    'See https://a.b/middle for more',
+    'See https://a.b/stop.',
+    'See (at https://a.b/round)',
+    'See **at https://a.b/bold**',
+    'See `at https://a.b/tick`',
+    'See "at https://a.b/quote"',
+    '[text](https://a.b/link)',
+    '<https://a.b/marked>',
+    'address=https://a.b/joined',
+    '|a|b|', '|-|-|', '|c| https://a.b/cell|',
+  ].join('\n');
+
+  const { page } = addEntry(changelog, withBody(body));
+
+  assert.equal(entry(page, '17.1.0'), body);
+});
+
+// The site turns ... into one character, which breaks GitHub's compare address unless it's marked as a link
+test('S3 AC1: a compare address in the middle of a line is marked as a link', () => {
+  const { page } = addEntry(changelog, withBody('See https://a.b/compare/1...2 for more'));
+
+  assert.equal(entry(page, '17.1.0'), 'See <https://a.b/compare/1...2> for more');
 });
 
 test('S3 AC1: Liquid in the notes is left for the site to show as text', () => {
@@ -969,7 +996,7 @@ const openedBody = last => `${missingPart('No new pictures could be taken, so th
 
 test('S2 AC16: a run from another branch than main opens a GitHub draft that says it\'s a test', t => {
   // A tag called main isn't the branch
-  for (const [ref, base] of [['refs/heads/feature/docs-workflow', 'feature/docs-workflow'], ['refs/tags/main', 'main']]) {
+  for (const [ref, base] of [['refs/heads/feature/docs-workflow', 'feature/docs-workflow'], ['refs/tags/main', 'main'], ['refs/heads/main-test', 'main-test'], ['refs/heads/not-main', 'not-main']]) {
     const { args, body } = openDraft(t, ref);
 
     assert.deepEqual(args, opened(base, 'Test: Docs for uSupport 17.1.0', '--draft'), ref);

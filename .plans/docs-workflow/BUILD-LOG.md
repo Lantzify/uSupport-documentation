@@ -156,8 +156,7 @@ What each task built and how its review went, newest last. A task's commit has i
   - By the agent: a new page Claude makes in `docs/vendor/` isn't put back. Git ignores that folder, so the page can't reach the draft.
   - By the agent: if the push works but the pull request can't be opened, the next run says to close the draft and delete the branch. There's only the branch to delete.
   - By the agent: on Windows the script's tests need Git Bash. From PowerShell, five of them fail.
-- **Nits:**
-  - `scripts/release-content.test.mjs:972`: comparing with `refs/heads/main*` instead of the exact name gets past the tests. Add `refs/heads/main-test` and `refs/heads/not-main` to the list.
+- **Nits:** none left
 
 ### The tests on GitHub
 
@@ -173,3 +172,18 @@ From temporary branches off `0369657`, all deleted again. Pull requests #6, #7 a
 
 - **Not tried on GitHub:** the time limits, and a pull request that can't be opened after the push.
 - **For T9:** the 17.0.1 draft says that the new ticket email couldn't be taken, and its run is red. The demo site at 17.0.1 doesn't make the folder for test emails. 17.1.0's does. The other nine pictures are the same in both versions.
+
+## Fix before T9: addresses in the changelog can be clicked
+
+Found in the real draft for 17.0.1 (#10): the docs site showed two of its three addresses as plain text.
+
+- **Built:** a plain address that stands last on its line becomes a link, like the ones in GitHub's automatic notes (`scripts/release-content.mjs:64`). Also the two branch names that T8's nit asked for.
+- **Tests:** 2 new, 87 in all.
+- **Review:** PASS in round 1 for this version. An earlier one that linked every address failed and was thrown away (see `DECISION-LOG.md`).
+- **Shortcuts kept:** none
+- **Edge cases left,** all by the agent, as they're rare and you read each draft before it goes live:
+  - An address that ends a line shows with `<>` around it in raw HTML, in a code block that's indented or in a quote, and after a word like `List<string>` without backticks.
+  - A link with its address alone on its own line breaks.
+- **Nits:**
+  - `scripts/release-content.test.mjs:29`: every address the tests expect as a link starts with `https` and ends in a digit. Add lines with `http://a.b/page`, `See https://a.b/` and `See https://a.b/å` as links, and `See https://a.b/c ` with a space after it left alone.
+  - `scripts/release-content.mjs:63`: the second half of the comment repeats the code.

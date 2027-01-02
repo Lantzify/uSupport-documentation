@@ -512,3 +512,10 @@
 - **Why:** #4 was a test run, and it was merged. It looked like a real draft and said "Merging this puts it on the live site", and T7 in `PLAN.md` still said to merge it. Now a test is marked as a draft on GitHub and says it's a test (R16).
 - **Dropped:** Only telling the user in the chat not to merge.
 - **Evidence:** pull request #4, merge commit `cf9c21c`
+
+## 2027-01-02: Only an address that ends its line becomes a link in the changelog
+
+- **Decided by:** agent
+- **Why:** GitHub's automatic notes write every address that way, and so does every plain address in uSupport's releases so far. Everything else stays as it was.
+- **Dropped:** Linking every address anywhere in the notes. It took 33 lines of patterns, broke tables without spaces, pictures with `>` in their text and lists with a stray backtick, and took minutes on a hostile text. A small kramdown plugin, which the reviewer tried and which worked: it would be the repo's first Ruby code, for the same result on these notes.
+- **Evidence:** `scripts/release-content.mjs:64`, pull request #10
