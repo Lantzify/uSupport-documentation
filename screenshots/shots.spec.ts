@@ -33,7 +33,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 // A test can renew the login, and Umbraco revokes it if the next test starts with the old one
-test.afterEach(async ({ page }) => {
+test.afterEach(async ({ page }, testInfo) => {
+  // The draft names every picture that isn't on this list, so a test's title is its picture's name
+  if (testInfo.status === 'passed') fs.appendFileSync(`${process.env.PICTURES}/taken.txt`, `${testInfo.title}.png\n`);
   await page.context().storageState({ path: ADMIN_STATE });
 });
 
@@ -71,12 +73,12 @@ async function openCreateTicket(page: Page) {
   await expect(createDialog(page).locator('umb-icon svg')).toHaveCount(3);
 }
 
-test('create ticket, type', async ({ page }) => {
+test('create-ticket-type', async ({ page }) => {
   await openCreateTicket(page);
   await shootDialog(page, 'create-ticket-type.png');
 });
 
-test('create ticket, extra field', async ({ page }) => {
+test('create-ticket-field', async ({ page }) => {
   await openCreateTicket(page);
   await createDialog(page).getByRole('button', { name: TICKETS.pageError.type }).click();
   await expect(createDialog(page).getByRole('textbox', { name: 'Summary' })).toBeVisible(); // loads late
@@ -84,7 +86,7 @@ test('create ticket, extra field', async ({ page }) => {
   await shootDialog(page, 'create-ticket-field.png');
 });
 
-test('create ticket, details', async ({ page }) => {
+test('create-ticket-details', async ({ page }) => {
   const t = TICKETS.generalQuestion;
   await openCreateTicket(page);
   await createDialog(page).getByRole('button', { name: t.type }).click();
@@ -108,7 +110,7 @@ async function openTicket(page: Page, list: 'active' | 'resolved', title: string
   await expect(page.locator('uui-ref-node umb-icon svg')).toBeVisible();
 }
 
-test('ticket editor', async ({ page }) => {
+test('ticket-editor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1500 }); // the workspace scrolls inside, fullPage doesn't reach the comments
   await openTicket(page, 'active', TICKETS.generalQuestion.title);
   await expect(page.locator('usupport-comments .comment')).toBeVisible();
@@ -116,7 +118,7 @@ test('ticket editor', async ({ page }) => {
   await expect(page).toHaveScreenshot('ticket-editor.png');
 });
 
-test('ticket history', async ({ page }) => {
+test('ticket-history', async ({ page }) => {
   await openTicket(page, 'resolved', TICKETS.systemError.title);
   await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.locator('umb-history-item')).toHaveCount(4);
@@ -124,13 +126,13 @@ test('ticket history', async ({ page }) => {
   await expect(page).toHaveScreenshot('ticket-history.png');
 });
 
-test('ticket types', async ({ page }) => {
+test('ticket-types', async ({ page }) => {
   await openSupport(page, '/umbraco/section/usupport/workspace/usupport-ticket-type-root/');
   await expect(page.locator('uui-table-row umb-icon svg')).toHaveCount(3);
   await expect(page).toHaveScreenshot('ticket-types.png');
 });
 
-test('ticket statuses', async ({ page }) => {
+test('ticket-statuses', async ({ page }) => {
   await openSupport(page, '/umbraco/section/usupport/workspace/usupport-ticket-status-root/');
   await expect(page.locator('uui-table-row')).toHaveCount(4);
   await expect(page).toHaveScreenshot('ticket-statuses.png');
@@ -144,7 +146,7 @@ test('settings', async ({ page }) => {
 });
 
 // The demo site saves its emails as files
-test('new ticket email', async ({ page }) => {
+test('new-ticket-email', async ({ page }) => {
   const pickup = path.join(__dirname, '../../uSupport.Web/umbraco/Data/TEMP/MailPickup');
   const matches = fs.readdirSync(pickup)
     .map((file) => fs.readFileSync(path.join(pickup, file), 'utf8').replace(/^[\s\S]*?\r?\n\r?\n/, ''))

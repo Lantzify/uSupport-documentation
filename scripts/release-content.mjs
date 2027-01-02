@@ -181,19 +181,66 @@ function unshown(types) {
   return types.filter(name => !new RegExp(`\\b${name}\\b`).test(shown));
 }
 
+// Never the error's own message: it can quote the file, and GitHub runs a line in the log starting with ::
+const whyUnread = error => (error.code ? `the file couldn't be opened (${error.code})` : "it isn't JSON");
+
+// Claude's step prints nothing when it fails. Only a number and plain words are logged, as the rest of the file is free text
+function whyClaudeFailed(answerFile) {
+  let answer;
+  try {
+    answer = JSON.parse(readFileSync(answerFile, 'utf8')) ?? {};
+  } catch (error) {
+    return [`Claude failed, and the reason can't be read: ${whyUnread(error)}. The step Let Claude edit the pages may say more.`];
+  }
+
+  const word = value => typeof value === 'string' && /^[a-z_]{1,40}$/.test(value);
+  const fields = Object.entries({ api_error_status: Number.isInteger, terminal_reason: word, api_error_type: word, api_error: word })
+    .filter(([field, safe]) => safe(answer[field]))
+    .map(([field]) => `${field}: ${answer[field]}`);
+  const login = answer.api_error_status === 401 || answer.api_error_type === 'authentication_error' || answer.api_error === 'no_credential';
+
+  return [
+    fields.length ? `Claude failed: ${fields.join(', ')}.` : 'Claude failed, and claude.json has no reason that can be logged.',
+    ...(login ? ['The login is wrong or has expired. Run `claude setup-token` and store the new login as the secret CLAUDE_CODE_OAUTH_TOKEN.'] : []),
+  ];
+}
+
+function failedParts(folder) {
+  const { RUN_URL, CHANGELOG_STEP, LISTINGS_STEP, PAGES_STEP, BUILD_STEP, CHECKS_STEP } = process.env;
+
+  // The picture job runs the release's code, so its list is only compared with, never shown
+  const list = join(folder, 'taken.txt');
+  const taken = existsSync(list) ? readFileSync(list, 'utf8').split('\n') : [];
+  const pictures = [...readFileSync('screenshots/shots.spec.ts', 'utf8').matchAll(/'([\w-]+)\.png'/g)].map(([, name]) => name);
+  const untaken = pictures.filter(name => !taken.includes(`${name}.png`)).map(name => `the ${name.replaceAll('-', ' ')}`);
+  const none = untaken.length === pictures.length;
+
+  return [
+    untaken.length === 1 && `No new picture of ${untaken[0]}: it couldn't be taken, so the old one is still in place.`,
+    none && 'No new pictures could be taken, so the old ones are still in place.',
+    !none && untaken.length > 1 && `No new pictures of ${untaken.join(', ')}: they couldn't be taken, so the old ones are still in place.`,
+    CHANGELOG_STEP === 'failure' && `${process.argv[3]} isn't in the changelog: copying it failed.`,
+    LISTINGS_STEP === 'failure' && "The code listings weren't updated, and new types weren't looked for: the script failed.",
+    // Skipped when the install before it failed
+    PAGES_STEP !== 'success' && "The pages weren't edited: Claude couldn't be started or didn't finish.",
+    BUILD_STEP === 'failure' && "The site couldn't be built, so it wasn't checked either.",
+    CHECKS_STEP === 'failure' && 'The built site failed its checks.',
+  ].filter(Boolean).map(text => `- ${text} [See the log](${RUN_URL})\n`).join('');
+}
+
+const report = (folder, file, lines) => appendFileSync(join(folder, file), lines.map(text => `- ${text}\n`).join(''));
+
 function draftBody(tag, changed, answerFile, missing, pleaseCheck) {
   let answer;
   let raw = '';
   let wrong = 'it has no structured_output';
-  try {
+  if (answerFile) try {
     raw = readFileSync(answerFile, 'utf8');
     const result = JSON.parse(raw);
     raw = result.result ?? raw;
     answer = result.structured_output;
   } catch (error) {
-    // Never the error's own message: it can quote the answer, and GitHub runs a line in the log starting with ::
-    if (error.code) wrong = `the file couldn't be opened (${error.code})`;
-    else if (error instanceof SyntaxError) wrong = "it isn't JSON";
+    if (error.code || error instanceof SyntaxError) wrong = whyUnread(error);
   }
 
   const named = (folder, extension) => changed
@@ -219,7 +266,7 @@ function draftBody(tag, changed, answerFile, missing, pleaseCheck) {
   let check = pleaseCheck;
   if (answer) {
     check += answer.pleaseCheck.map(text => `- ${harmless(text)}\n`).join('');
-  } else {
+  } else if (answerFile) {
     // The draft is this script's output, so the log gets the other stream
     console.error(`Claude's answer couldn't be read: ${wrong}.`);
     check += "- Claude's answer couldn't be read, so check the page changes yourself.\n";
@@ -255,20 +302,27 @@ if (import.meta.main && process.argv[2] === '--prompt') {
   const types = unshown(read('new-types.txt').split('\n').filter(Boolean));
   const newTypes = types.length ? `- No page shows these new public types: ${types.map(inCode).join(', ')}.\n` : '';
 
-  process.stdout.write(draftBody(tag, changed, join(folder, 'claude.json'), read('missing.md'), read('please-check.md') + newTypes));
+  // A failed step's answer is no answer, and its pages have been put back
+  const answer = process.env.PAGES_STEP === 'success' ? join(folder, 'claude.json') : undefined;
+
+  process.stdout.write(draftBody(tag, changed, answer, read('missing.md') + failedParts(folder), read('please-check.md') + newTypes));
+} else if (import.meta.main && process.argv[2] === '--why') {
+  console.log(whyClaudeFailed(process.argv[3]).join('\n'));
 } else if (import.meta.main && process.argv[2] === '--before') {
   const [tag, releasesFile] = process.argv.slice(3);
   const before = releaseBefore(JSON.parse(readFileSync(releasesFile, 'utf8')).map(release => release.tagName), tag);
 
   if (before) console.log(before);
-} else if (import.meta.main) {
-  const [releaseFile, outputFolder, sourceFolder, beforeFolder] = process.argv.slice(2);
+} else if (import.meta.main && process.argv[2] === '--changelog') {
+  const [releaseFile, outputFolder] = process.argv.slice(3);
   const changelog = 'docs/changelog.md';
   const release = JSON.parse(readFileSync(releaseFile, 'utf8'));
   const { page, missing } = addEntry(readFileSync(changelog, 'utf8'), release);
 
   writeFileSync(changelog, page);
-
+  report(outputFolder, 'missing.md', missing);
+} else if (import.meta.main && process.argv[2] === '--listings') {
+  const [outputFolder, sourceFolder, beforeFolder] = process.argv.slice(3);
   const includes = '_includes/usupport';
   const readSource = folder => filesIn(folder, '.cs').map(file => ({ file, code: readFileSync(join(folder, file), 'utf8') }));
   // A first release has nothing before it, so all its types are new
@@ -278,8 +332,7 @@ if (import.meta.main && process.argv[2] === '--prompt') {
 
   for (const [name, listing] of content.listings) writeFileSync(join(includes, `${name}.cs`), listing);
 
-  const report = (file, lines) => appendFileSync(join(outputFolder, file), lines.map(text => `- ${text}\n`).join(''));
-  report('missing.md', [...missing, ...content.missing]);
-  report('please-check.md', content.pleaseCheck);
+  report(outputFolder, 'missing.md', content.missing);
+  report(outputFolder, 'please-check.md', content.pleaseCheck);
   writeFileSync(join(outputFolder, 'new-types.txt'), content.newTypes.join('\n'));
 }

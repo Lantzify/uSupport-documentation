@@ -470,3 +470,38 @@
 - **Why:** #4 was merged into `feature/docs-workflow`. T9 adds 17.0.1 first and 17.1.0 after it, as real drafts. With 17.1.0 already there, the run for 17.0.1 would turn the code listings back. The merge is joined with the build's own version kept, so nothing on GitHub is rewritten.
 - **Dropped:** Keeping the 17.1.0 docs. They would go live with the build instead of as a draft, and T9 would have to change.
 - **Evidence:** merge commit `cf9c21c` on GitHub
+
+## 2027-01-02: A run with a failed part opens the draft and then shows as failed
+
+- **Decided by:** agent
+- **Why:** The draft is what you need, and red is how you notice that something's wrong. If nothing changed because parts failed, there's no draft and the run is red.
+- **Dropped:** A green run, where only the draft says that something is missing.
+- **Evidence:** `draft-docs.yml`, the last step of the draft job
+
+## 2027-01-02: A new run ends green when there's already a draft, a re-run of failed jobs ends red
+
+- **Decided by:** agent
+- **Why:** A new run did what it should: nothing. On a re-run, green would look as if the failed parts had been fixed.
+- **Dropped:** Green for both, which also needs a condition on every later step.
+- **Evidence:** `draft-docs.yml`, the first job and *Look for a draft* in the draft job
+
+## 2027-01-02: When Claude's step fails, all its page edits are put back
+
+- **Decided by:** agent
+- **Why:** Half of its edits would look finished. The draft says the pages weren't edited, and that has to be true. The changelog and the listings stay, since the script copied them.
+- **Dropped:** Keeping what it got done.
+- **Evidence:** `draft-docs.yml`, *Put back the pages Claude changed*
+
+## 2027-01-02: The log shows only a number and plain words about why Claude failed
+
+- **Decided by:** agent
+- **Why:** The user decided in T5 that the log gives the reason. Claude's own text could hold part of the release, or something GitHub reads as a command. The fixed fields are enough to tell a login that has expired from other failures.
+- **Dropped:** Logging Claude's whole answer.
+- **Evidence:** `whyClaudeFailed` in `scripts/release-content.mjs`. With a wrong login: 401, `authentication_error`
+
+## 2027-01-02: Release notes that are missing, and a file that can't be cut up, don't turn the run red
+
+- **Decided by:** agent
+- **Why:** Nothing in the run failed. The release or the code is the way it is, and the draft says so under *Missing*.
+- **Dropped:** Red for every *Missing* line.
+- **Evidence:** `draft-docs.yml`, *Show that a part failed*

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { addEntry } from './release-content.mjs';
@@ -107,6 +107,42 @@ test('S3 AC6: the 17.0.0 entry warns that old email templates stop emails withou
   assert.match(warned, /^\r?\n\r?\n\{: \.warning \}[^]*email templates[^]*emails stop without a visible error/);
 });
 
+const workflow = readFileSync(new URL('../.github/workflows/draft-docs.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const jobs = workflow.split(/\n(?=  [\w-]+:\n)/);
+const stepsOf = part => part.split(/\n(?=      - )/);
+// A job at a time, so a step ends where its job does
+const steps = jobs.flatMap(stepsOf);
+const claudeStep = steps.find(step => /\bclaude -p\b/.test(step)) ?? '';
+const job = name => jobs.find(part => part.startsWith(`  ${name}:\n`)) ?? '';
+const step = name => steps.find(part => part.includes(`- name: ${name}\n`)) ?? '';
+
+const spec = readFileSync(new URL('../screenshots/shots.spec.ts', import.meta.url), 'utf8');
+const pictureNames = [...spec.matchAll(/'([\w-]+)\.png'/g)].map(([, name]) => name);
+const listOf = names => names.map(name => `${name}.png\n`).join('');
+const runUrl = 'https://github.com/Lantzify/uSupport-documentation/actions/runs/1';
+
+// A step's env as GitHub fills it in, from the workflow's own lines and how the draft job's steps ended
+function stepEnv(name, outcomes = {}, outputs = {}) {
+  const ran = Object.fromEntries(stepsOf(job('draft')).flatMap(part => {
+    const id = part.match(/^ +(?:- )?id: ([\w-]+)$/m)?.[1];
+    if (!id) return [];
+    const outcome = outcomes[id] ?? 'success';
+    // A step that goes on after failing ends as a success
+    const conclusion = outcome === 'failure' && /^ +continue-on-error: true$/m.test(part) ? 'success' : outcome;
+    return [[id, { outcome, conclusion, outputs: outputs[id] ?? {} }]];
+  }));
+  const contexts = {
+    steps: ran,
+    inputs: { package: 'uSupport', tag: '17.1.0' },
+    github: { server_url: 'https://github.com', repository: 'Lantzify/uSupport-documentation', run_id: 1, token: 'token' },
+  };
+  const value = expression => new Function(...Object.keys(contexts), `return ${expression.replaceAll('.', '?.')} ?? ''`)(...Object.values(contexts));
+  const block = step(name).match(/^        env:((?:\n {10}.*)+)/m)?.[1] ?? '';
+
+  return Object.fromEntries([...block.matchAll(/^ {10}(\w+): (.*)$/gm)]
+    .map(([, key, written]) => [key, written.replace(/\$\{\{ (.*?) \}\}/g, (_, expression) => value(expression))]));
+}
+
 // Runs the script as draft-docs.yml does, from the root of the docs and with other folders for the release's source and what the draft says
 function runScript(t, release, { source = {}, before, listings = {}, pages = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'release-content-'));
@@ -123,18 +159,23 @@ function runScript(t, release, { source = {}, before, listings = {}, pages = {} 
   for (const [file, code] of Object.entries(before ?? {})) write(`before/${file}`, code);
   for (const [name, code] of Object.entries(listings)) write(`_includes/usupport/${name}.cs`, code);
   for (const [file, content] of Object.entries(pages)) write(file, content);
+  write('screenshots/shots.spec.ts', spec);
+  write('output/taken.txt', listOf(pictureNames));
 
   const script = fileURLToPath(new URL('release-content.mjs', import.meta.url));
-  const paths = ['output/release.json', 'output', 'source', ...(before ? ['before'] : [])];
-  const args = [script, ...paths.map(path => join(root, path))];
-  const run = () => execFileSync(process.execPath, args, { cwd: root });
+  const node = (mode, ...paths) => execFileSync(process.execPath, [script, mode, ...paths.map(path => join(root, path))], { cwd: root });
+  const run = () => {
+    node('--changelog', 'output/release.json', 'output');
+    node('--listings', 'output', 'source', ...(before ? ['before'] : []));
+  };
   run();
 
   const read = file => readFileSync(join(root, file), 'utf8');
   read.listing = name => read(`_includes/usupport/${name}.cs`);
   read.run = run;
   read.write = write;
-  read.draft = () => execFileSync(process.execPath, [script, '--draft', '17.1.0', join(root, 'output')], { cwd: root, encoding: 'utf8' });
+  read.draft = outcomes => execFileSync(process.execPath, [script, '--draft', '17.1.0', join(root, 'output')],
+    { cwd: root, encoding: 'utf8', env: { ...process.env, ...stepEnv('Open the draft', outcomes) } });
   return read;
 }
 
@@ -490,8 +531,7 @@ test('S2 AC5: without a release before, every type that no page shows is new', t
 
 test('S2 AC4: a new type that Claude has added to a page isn\'t named under Please check', t => {
   const read = runScript(t, release1710, { source: { 'EmailSentNotification.cs': emailSent } });
-  // Claude's step failed or was skipped
-  assert.match(read.draft(), /No page shows these new public types: `EmailSentNotification`\./);
+  assert.match(read.draft({ claude: 'failure' }), /No page shows these new public types: `EmailSentNotification`\./);
 
   read.write('docs/extending.md', '## `EmailSentNotification`\n');
   read.write('output/claude.json', sureAnswer);
@@ -539,7 +579,7 @@ test('S3 AC8: a release with notes reports nothing missing', () => {
 });
 
 // Runs the script as draft-docs.yml does when it opens the draft
-function draftText(t, { changed = [], answer, missing, pleaseCheck, pages = {}, log = [] } = {}) {
+function draftText(t, { changed = [], answer, missing, pleaseCheck, pages = {}, log = [], outcomes, taken = pictureNames } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'release-content-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const write = (file, content) => {
@@ -550,13 +590,15 @@ function draftText(t, { changed = [], answer, missing, pleaseCheck, pages = {}, 
   write('docs/extending.md', '---\nlayout: default\ntitle: Extending\n---\n');
   write('docs/features/settings.md', '---\nlayout: default\ntitle: Settings\n---\n');
   for (const [file, content] of Object.entries(pages)) write(file, content);
+  write('screenshots/shots.spec.ts', spec);
+  if (taken) write('output/taken.txt', listOf(taken));
   write('output/changed.txt', changed.map(file => `${file}\0`).join(''));
   if (answer !== undefined) write('output/claude.json', typeof answer === 'string' ? answer : JSON.stringify({ structured_output: answer }));
   if (missing) write('output/missing.md', missing);
   if (pleaseCheck) write('output/please-check.md', pleaseCheck);
 
   const script = fileURLToPath(new URL('release-content.mjs', import.meta.url));
-  const run = spawnSync(process.execPath, [script, '--draft', '17.1.0', join(root, 'output')], { cwd: root, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [script, '--draft', '17.1.0', join(root, 'output')], { cwd: root, encoding: 'utf8', env: { ...process.env, ...stepEnv('Open the draft', outcomes) } });
   assert.equal(run.status, 0, run.stderr);
   log.push(run.stderr);
   return run.stdout;
@@ -725,10 +767,6 @@ test('S2 AC6: a draft without page changes has the changelog entry and what is m
   assert.equal(body, '⚠️ **Missing:**\n\n- The release has no notes.\n\n**What changed**\n\n- **Changelog:** 17.1.0 added, copied from the GitHub release.\n\nMerging this puts it on the live site.\n');
 });
 
-const workflow = readFileSync(new URL('../.github/workflows/draft-docs.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-const steps = workflow.split(/\n(?=      - )/);
-const claudeStep = steps.find(step => /\bclaude -p\b/.test(step)) ?? '';
-
 test('S2 AC13: Claude can read and edit the pages, and nothing else', () => {
   for (const flag of ['--restricted', '--safe-mode', '--strict-mcp-config', '--tools Read,Edit,Glob,Grep ', '--permission-mode dontAsk', '--permission-prompts none'])
     assert.ok(claudeStep.includes(flag), flag);
@@ -748,4 +786,414 @@ test('S2 AC14: the Claude login is the only secret in Claude\'s step, and no key
   for (const step of steps.filter(step => step.includes('actions/checkout')))
     assert.match(step, /persist-credentials: false/);
   assert.doesNotMatch(workflow.slice(0, workflow.indexOf(claudeStep)), /gh auth/);
+});
+
+const condition = part => part.match(/^ +(?:- )?if: (?:\$\{\{ )?(.*?)(?: \}\})?$/m)?.[1];
+// The conditions used here are JavaScript too, so they're worked out with the values GitHub would give them
+function holds(part, { needs = {}, steps = {}, failed = false }) {
+  const written = condition(part) ?? 'true';
+  // GitHub adds success() to a condition without a status function
+  const full = /\b(success|failure|always|cancelled)\(\)/.test(written) ? written : `success() && (${written})`;
+  const status = {
+    success: () => !failed && Object.values(needs).every(need => need.result === 'success'),
+    failure: () => failed || Object.values(needs).some(need => need.result === 'failure'),
+    always: () => true,
+    cancelled: () => false,
+  };
+  return !!new Function(...Object.keys(status), 'needs', 'steps', `return ${full}`)(...Object.values(status), needs, steps);
+}
+
+// Runs a step's own script as GitHub does, in a folder and with the values the step is given
+function runStep(name, cwd, env = {}, setup = '') {
+  let part = step(name);
+  const alias = part.match(/^        run: \*([\w-]+)$/m)?.[1];
+  if (alias) part = steps.find(other => other.includes(`run: &${alias} |\n`)) ?? '';
+  let script = part.match(/^        run: (?![|&*])(.+)$/m)?.[1];
+  const block = part.split(/\n        run: (?:&[\w-]+ )?\|\n/)[1];
+  if (block) {
+    const lines = block.split('\n').map(line => (/^( {10}|$)/.test(line) ? line.slice(10) : null));
+    const end = lines.indexOf(null);
+    script = lines.slice(0, end < 0 ? undefined : end).join('\n');
+  }
+  assert.ok(script, `no step called ${name}`);
+  return spawnSync('bash', ['-e', '-c', setup + script], { cwd, encoding: 'utf8', env: { ...process.env, ...env } });
+}
+
+function tempFolder(t, files = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'draft-docs-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), content);
+  }
+  return root;
+}
+
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' });
+
+function repository(t, files) {
+  const root = tempFolder(t, files);
+  git(root, 'init', '-q');
+  // The step's own git must see the same line endings
+  git(root, 'config', 'core.autocrlf', 'false');
+  git(root, 'add', '.');
+  git(root, 'commit', '-qm', 'start');
+  return root;
+}
+
+// Looks for a draft of 17.1.0, with the step of that name, in a docs repo that has these branches
+function look(t, name, ...branches) {
+  const docs = repository(t, { 'index.md': '# uSupport\n' });
+  for (const branch of branches) git(docs, 'branch', branch);
+  const output = join(tempFolder(t, { output: '' }), 'output');
+  const env = { GITHUB_SERVER_URL: dirname(docs), GITHUB_REPOSITORY: basename(docs), GITHUB_OUTPUT: output, ...stepEnv(name) };
+  const run = runStep(name, tempFolder(t), env);
+  assert.equal(run.status, 0, run.stderr);
+  return { log: run.stdout, exists: readFileSync(output, 'utf8').match(/^exists=(.*)$/m)[1] };
+}
+
+function lookForDraft(t, ...branches) {
+  const { log, exists } = look(t, 'Look for a draft', ...branches);
+  const needs = { check: { result: 'success', outputs: { draft: exists } }, pictures: { result: 'success' } };
+  return { log, works: ['pictures', 'draft'].map(name => holds(job(name), { needs })) };
+}
+
+const alreadyThere = "::notice::There's already a draft for uSupport 17.1.0, so nothing is done and it's left as it is. To make a new one, close it and delete the branch draft/uSupport-17.1.0.\n";
+
+test('S1 AC6: a run for a version with a draft says so, succeeds and does no work', t => {
+  const { log, works } = lookForDraft(t, 'draft/uSupport-17.1.0');
+
+  assert.equal(log, alreadyThere);
+  assert.deepEqual(works, [false, false]);
+  assert.match(job('check'), /draft: \$\{\{ steps\.draft\.outputs\.exists \}\}/);
+});
+
+test('S1 AC6: a draft of another version doesn\'t stop the run', t => {
+  const { log, works } = lookForDraft(t, 'draft/uSupport-17.1.0-beta.1', 'draft/uSupport-17.0.1');
+
+  assert.equal(log, '');
+  assert.deepEqual(works, [true, true]);
+});
+
+test('S1 AC6: a lookup that fails stops the run, and isn\'t read as no draft', t => {
+  const output = join(tempFolder(t, { output: '' }), 'output');
+  const env = { GITHUB_SERVER_URL: tempFolder(t), GITHUB_REPOSITORY: 'no-such-repo', GITHUB_OUTPUT: output, ...stepEnv('Look for a draft') };
+
+  assert.notEqual(runStep('Look for a draft', tempFolder(t), env).status, 0);
+  assert.equal(readFileSync(output, 'utf8'), '');
+});
+
+// "Re-run failed jobs" keeps the check job's old answer
+test('S1 AC6: the draft job looks again before any work, and stops when there is a draft', t => {
+  const { log, exists } = look(t, 'Look for a draft again', 'draft/uSupport-17.1.0');
+  const stop = step('Stop when there\'s a draft');
+  assert.match(step('Look for a draft again'), /^        id: draft$/m);
+
+  assert.equal(log, alreadyThere);
+  assert.deepEqual(stepsOf(job('draft')).slice(1, 3).map(part => part.match(/- name: (.*)/)?.[1]), ['Look for a draft again', 'Stop when there\'s a draft']);
+  assert.ok(holds(stop, { steps: { draft: { outputs: { exists } } } }));
+  assert.ok(!holds(stop, { steps: { draft: { outputs: { exists: 'false' } } } }));
+  const run = runStep('Stop when there\'s a draft', tempFolder(t));
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, '::error::Nothing was done again, so this run shows as failed.\n');
+});
+
+test('S1 AC6: a draft pushed while this run worked stays as it is, and the run says so', t => {
+  const script = readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8');
+  const docs = repository(t, {
+    'index.md': 'old\n', 'docs/changelog.md': '# Changelog\n', 'assets/logo.svg': '<svg/>', '_includes/head.html': '',
+    'scripts/release-content.mjs': script, 'screenshots/shots.spec.ts': spec,
+  });
+  const remote = tempFolder(t);
+  git(remote, 'init', '-q', '--bare');
+  git(docs, 'remote', 'add', 'origin', remote);
+  const main = git(docs, 'rev-parse', '--abbrev-ref', 'HEAD').trim();
+
+  // Opens the draft from a docs repo with a changed page. gh is a stand-in that fails on the command named
+  const open = (failing, page) => {
+    git(docs, 'switch', '-q', '-f', main);
+    if (git(docs, 'branch', '--list', 'draft/*')) git(docs, 'branch', '-qD', 'draft/uSupport-17.1.0');
+    writeFileSync(join(docs, 'index.md'), page);
+    const output = join(tempFolder(t, { output: '' }), 'output');
+    const env = { ...stepEnv('Open the draft'), RUNNER_TEMP: tempFolder(t), GITHUB_OUTPUT: output, GITHUB_REF_NAME: main };
+    const run = runStep('Open the draft', docs, env, `gh() { [[ $1 != ${failing} ]]; }\n`);
+    return { run, output: readFileSync(output, 'utf8') };
+  };
+  const theirs = () => git(remote, 'rev-parse', 'refs/heads/draft/uSupport-17.1.0');
+
+  const noPullRequest = open('pr', 'first\n');
+  assert.notEqual(noPullRequest.run.status, 0);
+  assert.equal(noPullRequest.output, '');
+
+  const before = theirs();
+  const { run, output } = open('nothing', 'second\n');
+  assert.notEqual(run.status, 0, run.stderr);
+  assert.equal(output, 'refused=true\n');
+  assert.equal(theirs(), before);
+
+  const after = step('Look for a draft that got there first');
+  assert.match(step('Open the draft'), /^        id: open$/m);
+  assert.ok(holds(after, { failed: true, steps: { open: { outputs: { refused: 'true' } } } }));
+  assert.ok(!holds(after, { failed: true, steps: { open: { outputs: {} } } }));
+  const env = { GITHUB_SERVER_URL: dirname(remote), GITHUB_REPOSITORY: basename(remote), GITHUB_OUTPUT: join(tempFolder(t), 'output'), ...stepEnv('Look for a draft that got there first') };
+  assert.equal(runStep('Look for a draft that got there first', tempFolder(t), env).stdout, alreadyThere);
+});
+
+const workflowDraft = (t, rest) => draftText(t, { changed: ['docs/changelog.md'], answer: sure, ...rest });
+
+const missingPart = (...lines) => `⚠️ **Missing:**\n\n${lines.map(line => `- ${line} [See the log](${runUrl})\n`).join('')}\n`;
+const changelogLine = '**What changed**\n\n- **Changelog:** 17.1.0 added, copied from the GitHub release.\n';
+const end = '\nMerging this puts it on the live site.\n';
+
+test('S2 AC7: when every part worked, the draft has no Missing part', t => {
+  assert.equal(pictureNames.length, 10);
+  assert.equal(workflowDraft(t), changelogLine + end);
+});
+
+test('S2 AC10: a picture that couldn\'t be taken is named, and the old one is still in place', t => {
+  // The list arrives with the pictures and is moved aside by the workflow, so it isn't committed
+  const runner = tempFolder(t, { 'docs/assets/taken.txt': listOf(pictureNames.filter(name => name !== 'ticket-history')) });
+  const moved = runStep('Set the list of pictures aside', join(runner, 'docs'), { RUNNER_TEMP: runner });
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.ok(!existsSync(join(runner, 'docs/assets/taken.txt')));
+  const taken = readFileSync(join(runner, 'taken.txt'), 'utf8').split('\n').filter(Boolean).map(file => file.slice(0, -4));
+
+  assert.equal(
+    workflowDraft(t, { taken }),
+    missingPart('No new picture of the ticket history: it couldn\'t be taken, so the old one is still in place.') + changelogLine + end);
+});
+
+test('S2 AC10: when the picture job uploads nothing, the line says no picture could be taken', t => {
+  for (const taken of [null, []]) {
+    assert.equal(
+      workflowDraft(t, { taken }),
+      missingPart('No new pictures could be taken, so the old ones are still in place.') + changelogLine + end);
+  }
+});
+
+test('S2 AC10: two pictures that couldn\'t be taken are both named', t => {
+  assert.equal(
+    workflowDraft(t, { taken: pictureNames.filter(name => !['dashboard', 'settings'].includes(name)) }),
+    missingPart('No new pictures of the dashboard, the settings: they couldn\'t be taken, so the old ones are still in place.') + changelogLine + end);
+});
+
+test('S2 AC10: the other pictures still come, and the draft job runs, when the picture job fails', () => {
+  const needs = { check: { result: 'success', outputs: { draft: 'false' } }, pictures: { result: 'failure' } };
+  assert.ok(holds(job('draft'), { needs }));
+  assert.match(job('draft'), /^    needs: \[check, pictures\]$/m);
+  // A broken screen fails the tests, and a hung one runs out of the step's time before the job's
+  assert.ok(holds(step('Upload the pictures'), { failed: true }));
+  const minutes = part => Number(part.match(/timeout-minutes: (\d+)/)?.[1]);
+  assert.ok(minutes(step('Take the pictures')) < minutes(job('pictures')));
+  assert.match(step('Upload the pictures'), /docs-repo\/assets\/taken\.txt/);
+  assert.match(step('Download the pictures'), /continue-on-error: true/);
+});
+
+test('S2 AC10: each picture test records its picture under its own name', () => {
+  const tests = [...spec.matchAll(/^test\('([^']+)'[\s\S]*?^\}\);/gm)];
+
+  assert.equal(tests.length, 10);
+  for (const [body, title] of tests) assert.ok(body.includes(`'${title}.png'`), title);
+  assert.match(spec, /testInfo\.status === 'passed'\) fs\.appendFileSync\(`\$\{process\.env\.PICTURES\}\/taken\.txt`, `\$\{testInfo\.title\}\.png\\n`\)/);
+});
+
+test('S2 AC11: a failed or skipped Claude step gives a draft that says the pages weren\'t edited', t => {
+  // As Claude Code leaves it after a wrong login, with nothing to show
+  const answer = JSON.stringify({ is_error: true, result: 'Invalid bearer token' });
+
+  for (const outcomes of [{ claude: 'failure' }, { install: 'failure', claude: 'skipped' }]) {
+    assert.equal(
+      workflowDraft(t, { answer, outcomes }),
+      missingPart('The pages weren\'t edited: Claude couldn\'t be started or didn\'t finish.') + changelogLine + end);
+  }
+});
+
+// Runs the step that logs why Claude failed, on what Claude left behind
+function logWhy(t, left) {
+  const docs = tempFolder(t, { 'scripts/release-content.mjs': readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8') });
+  const runner = tempFolder(t, left === undefined ? {} : { 'claude.json': typeof left === 'string' ? left : JSON.stringify(left) });
+  const run = runStep('Log why Claude failed', docs, { RUNNER_TEMP: runner });
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout + run.stderr;
+}
+
+const newLogin = 'The login is wrong or has expired. Run `claude setup-token` and store the new login as the secret CLAUDE_CODE_OAUTH_TOKEN.\n';
+
+// The fields Claude Code 2.1.358 writes for a login that's wrong, and for none
+test('S2 AC11: the log says why Claude failed, and what to do about the login', t => {
+  const failed = { is_error: true, subtype: 'success', terminal_reason: 'api_error', result: 'Failed to authenticate.' };
+
+  for (const [fields, why] of [
+    [{ api_error_status: 401, api_error_type: 'authentication_error' }, 'api_error_status: 401, terminal_reason: api_error, api_error_type: authentication_error'],
+    [{ api_error_status: null, api_error: 'no_credential' }, 'terminal_reason: api_error, api_error: no_credential'],
+    [{ api_error_status: 401 }, 'api_error_status: 401, terminal_reason: api_error'],
+    [{ api_error_type: 'authentication_error' }, 'terminal_reason: api_error, api_error_type: authentication_error'],
+  ]) assert.equal(logWhy(t, { ...failed, ...fields }), `Claude failed: ${why}.\n${newLogin}`);
+
+  assert.equal(
+    logWhy(t, { ...failed, api_error_status: 529, api_error_type: 'overloaded_error' }),
+    'Claude failed: api_error_status: 529, terminal_reason: api_error, api_error_type: overloaded_error.\n');
+});
+
+test('S2 AC11: nothing but a number and plain words gets from Claude\'s answer into the log', t => {
+  assert.equal(
+    logWhy(t, {
+      api_error_status: '::error::boo', terminal_reason: 'api_error\n::error::boo', api_error_type: ['api_error'], api_error: 'a'.repeat(41),
+      result: '::error::boo', subtype: '::error::boo',
+    }),
+    'Claude failed, and claude.json has no reason that can be logged.\n');
+  assert.equal(logWhy(t, { api_error: 'sk-ant-oat01-Ab' }), 'Claude failed, and claude.json has no reason that can be logged.\n');
+});
+
+test('S2 AC11: a missing or unreadable answer gives a plain sentence', t => {
+  for (const [left, why] of [
+    [undefined, "the file couldn't be opened (ENOENT)"],
+    ['', "it isn't JSON"],
+    ['::error::boo', "it isn't JSON"],
+  ]) assert.equal(logWhy(t, left), `Claude failed, and the reason can't be read: ${why}. The step Let Claude edit the pages may say more.\n`);
+  assert.equal(logWhy(t, 'null'), 'Claude failed, and claude.json has no reason that can be logged.\n');
+});
+
+test('S2 AC11: the reason is logged when Claude failed, whether or not a draft is opened', () => {
+  const why = step('Log why Claude failed');
+
+  assert.ok(holds(why, { steps: { claude: { outcome: 'failure' } } }));
+  assert.ok(!holds(why, { steps: { claude: { outcome: 'success' } } }));
+  assert.ok(!holds(why, { steps: { claude: { outcome: 'skipped' } } }));
+  assert.ok(workflow.indexOf(why) > workflow.indexOf(claudeStep) && workflow.indexOf(why) < workflow.indexOf(step('Open the draft')));
+});
+
+// At the time limit the runner only stops the shell, and Claude would go on editing
+test('S2 AC11: Claude takes the shell\'s place, so the time limit stops it', () => {
+  assert.match(claudeStep, /^        run: \|\n          exec claude -p /m);
+});
+
+test('S2 AC11: pages that Claude changed before its step failed are put back', t => {
+  const docs = repository(t, { 'index.md': 'old\n', 'docs/extending.md': 'old\n', 'docs/features/settings.md': 'old\n', 'docs/changelog.md': 'old\n' });
+  for (const file of ['index.md', 'docs/extending.md', 'docs/features/settings.md', 'docs/changelog.md', 'docs/features/new.md'])
+    writeFileSync(join(docs, file), 'new\n');
+
+  const run = runStep('Put back the pages Claude changed', docs);
+
+  assert.equal(run.status, 0, run.stderr);
+  // The changelog is the script's, so its entry stays
+  assert.equal(git(docs, 'status', '--porcelain', '--untracked-files=all'), ' M docs/changelog.md\n');
+  const put = step('Put back the pages Claude changed');
+  assert.ok(holds(put, { steps: { claude: { outcome: 'failure' } } }));
+  assert.ok(!holds(put, { steps: { claude: { outcome: 'success' } } }));
+});
+
+test('S2 AC11: after a failed install, no Claude runs', () => {
+  const claude = outcome => holds(claudeStep, { steps: { install: { outcome }, prompt: { outcome: 'success' } } });
+
+  assert.match(step('Install Claude Code'), /id: install\n/);
+  assert.equal(claude('failure'), false);
+  assert.equal(claude('success'), true);
+  assert.match(claudeStep, /id: claude\n/);
+});
+
+test('R8: no step of a part that can fail stops the job', () => {
+  for (const name of ['Download the pictures', 'Copy the changelog entry', 'Copy the code listings', 'Setup Ruby', 'Install Claude Code',
+    'Put together what Claude gets', 'Let Claude edit the pages', 'Build with Jekyll', 'Check the built site'])
+    assert.match(step(name), /\n        continue-on-error: true\n/, name);
+  // These still stop the run
+  for (const name of ['Check the tag', 'Look for a draft', 'Look for a draft again', 'Stop when there\'s a draft', 'Get the release', 'Open the draft'])
+    assert.ok(step(name) && !step(name).includes('continue-on-error'), name);
+});
+
+test('R8: a changelog step that failed is named under Missing', t => {
+  assert.equal(
+    workflowDraft(t, { outcomes: { changelog: 'failure' } }),
+    missingPart('17.1.0 isn\'t in the changelog: copying it failed.') + changelogLine + end);
+});
+
+test('R8: a listings step that failed is named under Missing', t => {
+  assert.equal(
+    workflowDraft(t, { outcomes: { listings: 'failure' } }),
+    missingPart('The code listings weren\'t updated, and new types weren\'t looked for: the script failed.') + changelogLine + end);
+});
+
+test('S3 AC1: the workflow\'s own lines copy the changelog entry and the listings', t => {
+  const docs = tempFolder(t, {
+    'scripts/release-content.mjs': readFileSync(new URL('release-content.mjs', import.meta.url), 'utf8'),
+    'docs/changelog.md': '# Changelog\n\n## 2.4.1\n- Changed comment\n',
+    '_includes/usupport/uSupportTicketStatus.cs': old,
+  });
+  const runner = tempFolder(t, {
+    'release.json': JSON.stringify(release1710),
+    'package/src/uSupport/uSupportTicketStatus.cs': ticketStatus,
+    'package/src/uSupport/EmailSentNotification.cs': emailSent,
+    'package-before/src/uSupport/uSupportTypeBase.cs': typeBase,
+    'package/src/uSupport/uSupportTypeBase.cs': typeBase,
+  });
+
+  for (const name of ['Copy the changelog entry', 'Copy the code listings']) {
+    const run = runStep(name, docs, { ...stepEnv(name, {}, { before: { tag: '17.0.1' } }), RUNNER_TEMP: runner });
+    assert.equal(run.status, 0, run.stderr);
+  }
+
+  assert.match(readFileSync(join(docs, 'docs/changelog.md'), 'utf8'), /## 17\.1\.0/);
+  assert.match(readFileSync(join(docs, '_includes/usupport/uSupportTicketStatus.cs'), 'utf8'), /public bool Default/);
+  assert.equal(readFileSync(join(runner, 'new-types.txt'), 'utf8'), 'EmailSentNotification');
+});
+
+test('R8: a listings step that fails leaves the changelog entry copied', t => {
+  const read = tempFolder(t, { 'docs/changelog.md': '# Changelog\n\n## 2.4.1\n- Changed comment\n', 'release.json': JSON.stringify(release1710) });
+  const script = fileURLToPath(new URL('release-content.mjs', import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: read, encoding: 'utf8' });
+
+  const changelogRun = run('--changelog', join(read, 'release.json'), read);
+  const listingsRun = run('--listings', read, join(read, 'no-such-source'));
+
+  assert.equal(changelogRun.status, 0, changelogRun.stderr);
+  assert.notEqual(listingsRun.status, 0);
+  assert.match(readFileSync(join(read, 'docs/changelog.md'), 'utf8'), /## 17\.1\.0/);
+});
+
+test('S2 AC12: when the site can\'t be built, Missing says so', t => {
+  assert.equal(
+    workflowDraft(t, { outcomes: { build: 'failure', checks: 'skipped' } }),
+    missingPart('The site couldn\'t be built, so it wasn\'t checked either.') + changelogLine + end);
+});
+
+test('S2 AC15: when the built site fails its checks, Missing says so with a link to the log', t => {
+  assert.equal(
+    workflowDraft(t, { outcomes: { checks: 'failure' } }),
+    missingPart('The built site failed its checks.') + changelogLine + end);
+});
+
+test('S2 AC15: the draft job checks the site it built, and only one that was built', () => {
+  const check = step('Check the built site');
+  assert.match(check, /run: node --test scripts\/site\.test\.mjs$/m);
+  assert.ok(holds(check, { steps: { build: { outcome: 'success' } } }));
+  assert.ok(!holds(check, { steps: { build: { outcome: 'failure' } } }));
+  assert.ok(workflow.indexOf(check) > workflow.indexOf(step('Build with Jekyll')));
+  assert.ok(workflow.indexOf(check) < workflow.indexOf(step('Open the draft')));
+});
+
+test('R8: a run with a failed part fails after the draft is open, and names the part', t => {
+  const last = step('Show that a part failed');
+  const ids = ['download', 'changelog', 'listings', 'claude', 'build', 'checks'];
+  const outcomes = failed => ({ steps: Object.fromEntries(ids.map(id => [id, { outcome: id === failed ? 'failure' : 'success' }])) });
+
+  assert.ok(workflow.indexOf(last) > workflow.indexOf(step('Open the draft')));
+  assert.equal(holds(last, outcomes()), false);
+  for (const id of ids) assert.equal(holds(last, outcomes(id)), true, id);
+  assert.equal(holds(last, { steps: { ...outcomes().steps, claude: { outcome: 'skipped' } } }), true);
+
+  const said = failed => {
+    const run = runStep('Show that a part failed', tempFolder(t), stepEnv('Show that a part failed', failed));
+    assert.equal(run.status, 1);
+    return run.stdout;
+  };
+  const line = names => `::error::These steps failed: ${names}. The draft, if there is one, names what that left out under Missing.\n`;
+  for (const [id, name] of Object.entries({
+    ruby: 'Setup Ruby', download: 'Download the pictures', changelog: 'Copy the changelog entry', listings: 'Copy the code listings',
+    install: 'Install Claude Code', prompt: 'Put together what Claude gets', build: 'Build with Jekyll', checks: 'Check the built site',
+  })) {
+    assert.ok(step(name), name);
+    assert.equal(said({ [id]: 'failure' }), line(name));
+  }
+  assert.equal(said({ claude: 'failure' }), line('Let Claude edit the pages (see Log why Claude failed)'));
+  assert.equal(said({ install: 'failure', claude: 'skipped', build: 'failure' }), line('Install Claude Code, Build with Jekyll'));
 });
