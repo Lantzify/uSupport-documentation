@@ -11,7 +11,9 @@ Settings are stored in the database and edited under **uSupport > Settings** in 
 
 <img src="/uSupport-documentation/assets/settings.png" alt="The Settings page with the email settings">
 
-For email delivery to work, Umbraco also needs working global SMTP configuration. Before sending, the service specifically checks that the SMTP `From` address is configured, along with an SMTP host or a pickup directory. If an email fails, the log has the reason.
+For email delivery to work, Umbraco also needs working global SMTP configuration. Before sending, uSupport checks that the SMTP `From` address is set, and an SMTP host or a pickup directory. If an email fails, the log has the reason.
+
+uSupport doesn't use your own handler for Umbraco's `SendEmailNotification`. If your site sends email that way, without an SMTP host or a pickup directory, uSupport's emails aren't sent and the log doesn't say so.
 
 ## SendEmailOnTicketCreated
 Controls whether an email should be sent when a new ticket is created.
@@ -81,7 +83,9 @@ The package uses these settings in three different flows:
 * **Add comment** in the backoffice: if `SendEmailOnTicketComment` is `true`, an update email is sent to the ticket author, or to `TicketUpdateEmail` when the author wrote the comment
 * **Save and send email** in the admin ticket editor: an update email is sent directly to the ticket author
 
-If the email from **Save and send email** can't be sent, the ticket is still saved and the backoffice shows a warning.
+If the email from **Save and send email** can't be sent, the ticket is still saved and the backoffice shows a warning. If the email about a new ticket or a comment can't be sent, only the log says so.
+
+Tickets and comments that your own code adds through the services don't send an email.
 
 ## References
 - [IuSupportSettingsService](/uSupport-documentation/docs/references/services#iusupportsettingsservice)

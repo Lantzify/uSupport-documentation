@@ -60,8 +60,8 @@ function fitToPage(body) {
     } else if (heading.test(line)) {
       headings.push(lines.length);
     }
-    // A bare address with ... would be shown with … in it. Code is left as it is
-    lines.push(fence ? line : line.replace(/(?<=^|\s)https?:\/\/\S+\.\.\.\S+/g, '<$&>'));
+    // The site shows a bare address as text, and ... in it as …. Linked: one with ..., or one that ends its line. Not in code
+    lines.push(fence ? line : line.replace(/(?<=^|\s)https?:\/\/(?:\S+\.\.\.\S+|\S*[\p{L}\d/]$)/gu, '<$&>'));
   }
   if (fence) lines.push(fence);
 

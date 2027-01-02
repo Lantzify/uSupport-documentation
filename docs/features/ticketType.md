@@ -67,7 +67,7 @@ The default `Page error` ticket type is seeded with:
 
 ## Ordering and deletion
 
-Ticket types are ordered manually in the tree. If tickets already depend on a type, the delete workflow shows those tickets before deletion so you can review the impact.
+Ticket types are ordered manually in the tree. You can't delete a type that tickets use. The backoffice lists those tickets instead.
 
 ## Notifications
 [Read more about notifications](/uSupport-documentation/docs/extending)
