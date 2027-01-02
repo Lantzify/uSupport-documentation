@@ -213,14 +213,25 @@ Found in the real draft for 17.0.1 (#10): the docs site showed two of its three 
   - By the agent: a release from an older line (2.x) starts no draft, since GitHub uses the workflow file at the release's tag. So this has to be on `v17/main` before the next release.
   - By the agent: a tag like `17.2.0.1` or `17.2.0-beta-1` is refused in the docs repo. uSupport's run is green then, and only the docs run is red. None of the last 12 releases has such a tag.
 - **For later tasks:** T13 copies `main.yml:55-65`, with its own package name, its own NuGet job after `needs:`, and the same secret name.
-- **Nits:**
-  - `main.yml:63-64`: `${{ x }}` has spaces, and the rest of that file writes `${{x}}`.
+- **Nits:** none left. The one about spacing in `main.yml:63-64` was fixed together with T11, in commit `4f50952`.
+
+## T11: The README and the Marketplace listing show the docs pictures
+
+- **Built:** in uSupport, `README.md` and `umbraco-marketplace.json` show the ten pictures from `assets/` on the docs repo's `main`, in the same order and with the same captions. The eight old screenshots are deleted, and the line about `assets/` in its `CLAUDE.md` says where the pictures are now. Commit `2a0a651` on `feature/docs-workflow` in `Lantzify/uSupport`.
+- **Tests:** none in uSupport, which has none for its README or listing. Checked with a script outside the repo, 6 checks for S5 AC4, AC5 and AC6: GitHub's own rendering of the README, the listing against the Marketplace's schema, every address and link, and that each picture equals the one in the docs repo. The script can't see a wrong caption that's the same in both files, so the reviewer opened all ten pictures.
+- **Review:** PASS in round 1. Its one nit, the order of two pictures, was fixed and passed in round 2.
+- **Not seen yet:** the README on GitHub and the Marketplace listing. Both read `v17/main`, so they change when the branch gets there. The Marketplace refreshes every two hours.
+- **Shortcuts kept:** none
+- **Edge cases left:** none
+- **For later tasks:** a picture that gets a new name in the docs repo breaks in uSupport's README and listing, and no test there says so.
+- **Nits:** none left
 
 ## Found on the way
 
 Outside the plan. For the user to go through when the last task is done.
 
-- Sentences on five pages that were wrong or missing, most from before 17.1.0. Not in #11, so they are on this branch instead (`4012977`), with the user's yes.
+- Sentences on five pages that were wrong or missing, most from before 17.1.0. Not in #11, so they went live with #12 (`4012977`), with the user's yes.
 - uSupport: the email template download gives v17 sites the Umbraco 13 templates (Lantzify/uSupport#80).
 - uSupport: on a site that only sends email through its own `SendEmailNotification` handler, the backoffice says an email was sent when it wasn't. `CanSendRequiredEmail()` is true, but the email goes out with `enableNotification: false` (`Services/uSupportSettingsService.cs:86`, `:125` at 17.1.0). Read in the code, not tried. No issue yet.
 - uSupport, ideas from T10: the NuGet job pastes the release's tag straight into its shell commands (`main.yml:29`, `:42`, `:53`), and the right to log in to NuGet is given to the whole workflow (`main.yml:7`) when only that job needs it.
+- uSupport, ideas from T11: on GitHub the README's captions only show when you point at a picture, so a reader sees ten pictures in a row without any words between them. And `umbraco-marketplace.json:6` has a space after the address of the author's picture.

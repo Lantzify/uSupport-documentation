@@ -547,3 +547,24 @@
 - **Why:** R1 says every release, and a prerelease goes to NuGet the same way. A draft nobody wants can be closed.
 - **Dropped:** Skipping prereleases, which is one more condition that could keep a real release from getting its draft.
 - **Evidence:** uSupport `.github/workflows/main.yml:2-5`. GitHub docs, "Events that trigger workflows", release
+
+## 2027-01-02: The README and the Marketplace listing show all ten pictures
+
+- **Decided by:** agent
+- **Why:** The spec says the docs, the README and the listing show the same files. Both had eight before.
+- **Dropped:** Keeping eight, with one picture of creating a ticket instead of three.
+- **Evidence:** `SPEC.md`, *The pictures*. uSupport commit `2a0a651`, `README.md:33-42`
+
+## 2027-01-02: The filled-in ticket comes before the one with an extra field
+
+- **Decided by:** agent
+- **Why:** The docs' front page shows them in that order. The other way round, a reader sees an empty form with an extra field first, and then a filled-in form where the field is gone.
+- **Dropped:** The order in `SPEC.md`, which is a list of the pictures and not a rule about their order.
+- **Evidence:** docs `index.md`, steps 2 and 3. uSupport `README.md:35-36`
+
+## 2027-01-02: uSupport's v17/main is merged into the build's branch
+
+- **Decided by:** agent
+- **Why:** `v17/main` had the commit "Updated readme", which `v17/dev` didn't. It changes the same lines as T11, so merging the branch would have given a conflict.
+- **Dropped:** Starting T11 from `v17/dev` and leaving the conflict to whoever merges.
+- **Evidence:** uSupport commits `715d33c` and `eff4e89`

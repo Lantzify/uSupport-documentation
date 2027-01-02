@@ -66,7 +66,7 @@ You merge twice along the way: after T2, because GitHub only starts a workflow b
   Try it: you create the GitHub access key and store it in uSupport. Your next real release opens a draft. For AC7 and AC8, the reviewer checks that nothing waits for the job and that its error isn't hidden. Stays unticked until that release.\
   Depends on: T9.
 
-- [ ] **T11: The README and the Marketplace listing show the docs pictures**\
+- [x] **T11: The README and the Marketplace listing show the docs pictures**\
   Proves: S5 AC4, AC5, AC6.\
   Builds: the picture links in uSupport's `README.md` (`readme-write`) and `umbraco-marketplace.json` point to `assets/` on the docs repo's `main`. The eight old screenshots in uSupport's `assets/` are deleted. The logo and `email-templates.zip` stay.\
   Try it: open the README on GitHub, and the listing once the Marketplace has picked up the change. Every picture loads, from the docs repo.\
