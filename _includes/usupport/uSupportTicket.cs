@@ -4,7 +4,7 @@ public string Summary { get; set; }
 public Guid TypeId { get; set; }
 public uSupportTicketType? Type { get; set; }
 public Guid StatusId { get; set; }
-public uSupportTicketStatus? Status{ get; set; }
+public uSupportTicketStatus? Status { get; set; }
 public int AuthorId { get; set; }
 
 [ResultColumn]
@@ -17,3 +17,9 @@ public string ExternalTicketId { get; set; }
 public string? PropertyValue { get; set; }
 public string? InternalComment { get; set; }
 public IEnumerable<uSupportTicketComment>? Comments { get; set; }
+
+/// <summary>
+/// Set on the response when an update was asked to email the author; otherwise null.
+/// </summary>
+[ResultColumn]
+public bool? EmailSent { get; set; }

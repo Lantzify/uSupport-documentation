@@ -9,7 +9,9 @@ nav_order: 5
 
 Settings are stored in the database and edited under **uSupport > Settings** in the backoffice.
 
-For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks the configured SMTP `From` address before sending.
+For email delivery to work, Umbraco also needs working global SMTP configuration. The service specifically checks that an SMTP `From` address and an SMTP host or pickup directory are configured before sending.
+
+If an email can't be sent, the reason is written to the log. **Save and send email** also shows a warning.
 
 ## SendEmailOnTicketCreated
 Controls whether an email should be sent when a new ticket is created.
